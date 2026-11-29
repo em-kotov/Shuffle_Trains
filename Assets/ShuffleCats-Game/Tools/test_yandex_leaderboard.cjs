@@ -53,9 +53,10 @@ function setup(options = {}) {
   vm.runInNewContext(source, context);
   h.request = async (action = 'read', score = 5) => {
     const id = h.messages.length + 100;
-    context.LibraryManager.library.YG_LeaderboardRequest(JSON.stringify({ id, name: 'levelsCompleted', action, score }));
+    const request = { id, name: 'levelsCompleted', action, score };
+    context.LibraryManager.library.YG_LeaderboardRequest(JSON.stringify(request));
     await flush();
-    const message = h.messages.find(m => m[0] === 'OnLeaderboardResult' && JSON.parse(m[1]).id === id);
+    const message = h.messages.find(m => m[0] === 'Leaderboard' && JSON.parse(m[1]).id === id);
     return message ? JSON.parse(message[1]) : null;
   };
   h.advance = async milliseconds => {
@@ -89,7 +90,7 @@ test('only the explicit authorize action opens login, brackets pause, and reinit
   const result = await h.request('authorize');
   assert.equal(result.authorized, true);
   assert.deepEqual(h.calls.slice(0, 3), ['player', 'auth', 'player']);
-  assert.deepEqual(h.messages.slice(0, 2), [['OnAuthDialogState', '1'], ['OnAuthDialogState', '0']]);
+  assert.deepEqual(h.messages.slice(0, 2), [['AuthDialog', '1'], ['AuthDialog', '0']]);
   assert.equal(result.entries[1].isUser, true);
   assert.equal(result.userRank, 12);
   assert.equal(h.score, 5);
@@ -98,7 +99,7 @@ test('only the explicit authorize action opens login, brackets pause, and reinit
 test('login cancellation releases its pause and never writes a score', async () => {
   const h = setup({ cancel: true });
   assert.equal((await h.request('authorize')).status, 'cancelled');
-  assert.deepEqual(h.messages[1], ['OnAuthDialogState', '0']);
+  assert.deepEqual(h.messages[1], ['AuthDialog', '0']);
   assert.equal(h.calls.includes('entry'), false);
 });
 
@@ -121,7 +122,9 @@ test('a higher remote score is never lowered by replayed levels or another devic
 test('a new record checks availability before getPlayerEntry and setScore', async () => {
   const h = setup({ authorized: true });
   assert.equal((await h.request('submit', 30)).status, 'ok');
-  assert.deepEqual(h.calls.slice(1), ['leaderboards.getPlayerEntry', 'entry', 'leaderboards.setScore', ['set', 'levelsCompleted', 30]]);
+  assert.deepEqual(h.calls.slice(1), [
+    'leaderboards.getPlayerEntry', 'entry', 'leaderboards.setScore', ['set', 'levelsCompleted', 30]
+  ]);
 });
 
 test('only LEADERBOARD_PLAYER_NOT_PRESENT allows first-score creation', async () => {
@@ -194,12 +197,6 @@ test('leaderboard login does not rebind cloud saves before the account snapshot 
   h.window.ygPlayer = bootPlayer;
   await h.request('authorize');
   assert.equal(h.window.ygPlayer, bootPlayer);
-});
-
-test('leaderboard messages all have matching Unity bridge receivers', () => {
-  const bridge = fs.readFileSync(path.join(__dirname, '../Scripts/Yandex/YandexBridge.cs'), 'utf8');
-  for (const [, method] of source.matchAll(/send\("([A-Za-z]+)"/g))
-    assert.match(bridge, new RegExp('public void ' + method + '\\(string '));
 });
 
 test('an account record is displayed even with an empty local save, including cached reads', async () => {

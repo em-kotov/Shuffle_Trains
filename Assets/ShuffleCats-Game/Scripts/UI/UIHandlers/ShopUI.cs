@@ -1,111 +1,123 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using ShuffleCats.Shopping;
+using ShuffleCats.Themes;
+using ShuffleCats.UI.ShopContent;
+using ShuffleCats.Yandex;
 
-public class ShopUI : UIPanel
+namespace ShuffleCats.UI.UIHandlers
 {
-    private readonly List<ShopSectionUI> _sections = new List<ShopSectionUI>();
-    private readonly List<ShopSlotUI> _slots = new List<ShopSlotUI>();
-
-    [SerializeField] private Shop _shop;
-    [SerializeField] private Button _openButton;
-    [SerializeField] private Button _closeButton;
-    [SerializeField] private Transform _sectionsParent;
-    [SerializeField] private ShopSectionUI _sectionPrefab;
-    [SerializeField] private ShopSlotUI _slotPrefab;
-
-    private void OnEnable()
+    public class ShopUI : UIPanel
     {
-        _openButton.onClick.AddListener(Open);
-        _closeButton.onClick.AddListener(Close);
-        _openButton.onClick.AddListener(AudioManager.PlayUIClickStatic);
-        _closeButton.onClick.AddListener(AudioManager.PlayUIClickStatic);
-        _shop.Changed += RefreshAllSlots;
-        Close();
-    }
+        private readonly List<ShopSectionUI> Sections = new List<ShopSectionUI>();
+        private readonly List<ShopSlotUI> Slots = new List<ShopSlotUI>();
 
-    private void OnDisable()
-    {
-        _openButton.onClick.RemoveListener(Open);
-        _closeButton.onClick.RemoveListener(Close);
-        _openButton.onClick.RemoveListener(AudioManager.PlayUIClickStatic);
-        _closeButton.onClick.RemoveListener(AudioManager.PlayUIClickStatic);
-        _shop.Changed -= RefreshAllSlots;
-        YandexSdk.SetShopOpen(false);
-    }
+        [SerializeField] private Shop _shop;
+        [SerializeField] private Button _openButton;
+        [SerializeField] private Button _closeButton;
+        [SerializeField] private Transform _sectionsParent;
+        [SerializeField] private ShopSectionUI _sectionPrefab;
+        [SerializeField] private ShopSlotUI _slotPrefab;
 
-    private void Open()
-    {
-        _openButton.interactable = false;
-        Rebuild();
-        Show();
-        YandexSdk.SetShopOpen(true);
-    }
-
-    private void Close()
-    {
-        Hide();
-        _openButton.interactable = true;
-        YandexSdk.SetShopOpen(false);
-    }
-
-    private void Rebuild()
-    {
-        ClearSections();
-
-        if (_shop.Catalog == null)
+        private void OnEnable()
         {
-            return;
+            _openButton.onClick.AddListener(OnOpenClicked);
+            _closeButton.onClick.AddListener(OnCloseClicked);
+            _openButton.onClick.AddListener(OnButtonClicked);
+            _closeButton.onClick.AddListener(OnButtonClicked);
+            _shop.Changed += OnShopChanged;
+            OnCloseClicked();
         }
 
-        ShopSectionUI sectionUI = Instantiate(_sectionPrefab, _sectionsParent);
-        sectionUI.SetHeader(_shop.Catalog.ShopHeader);
-
-        foreach (Theme theme in _shop.Catalog.Themes)
+        private void OnDisable()
         {
-            if (theme == null)
+            _openButton.onClick.RemoveListener(OnOpenClicked);
+            _closeButton.onClick.RemoveListener(OnCloseClicked);
+            _openButton.onClick.RemoveListener(OnButtonClicked);
+            _closeButton.onClick.RemoveListener(OnButtonClicked);
+            _shop.Changed -= OnShopChanged;
+            YandexSdk.SetShopOpen(false);
+        }
+
+        private void OnOpenClicked()
+        {
+            _openButton.interactable = false;
+            Rebuild();
+            Show();
+            YandexSdk.SetShopOpen(true);
+        }
+
+        private void OnCloseClicked()
+        {
+            Hide();
+            _openButton.interactable = true;
+            YandexSdk.SetShopOpen(false);
+        }
+
+        private void Rebuild()
+        {
+            ClearSections();
+
+            if (_shop.Catalog == null)
             {
-                continue;
+                return;
             }
 
-            ShopSlotUI slot = Instantiate(_slotPrefab, sectionUI.SlotsParent);
-            slot.Bind(theme, _shop);
-            _slots.Add(slot);
-        }
+            ShopSectionUI sectionUI = Instantiate(_sectionPrefab, _sectionsParent);
+            sectionUI.SetHeader(_shop.Catalog.ShopHeader);
 
-        _sections.Add(sectionUI);
-        var scroll = _sectionsParent.GetComponentInParent<ScrollRect>();
-
-        if (scroll != null)
-        {
-            scroll.StopMovement();
-            scroll.verticalNormalizedPosition = 1;
-        }
-    }
-
-    private void RefreshAllSlots()
-    {
-        foreach (ShopSlotUI slot in _slots)
-        {
-            if (slot != null)
+            ShopInventory inventory = _shop.ReadInventory();
+            foreach (Theme theme in _shop.Catalog.Themes)
             {
-                slot.Refresh();
+                if (theme == null)
+                {
+                    continue;
+                }
+
+                ShopSlotUI slot = Instantiate(_slotPrefab, sectionUI.SlotsParent);
+                slot.Bind(theme, _shop, GameAudio, inventory);
+                Slots.Add(slot);
             }
-        }
-    }
 
-    private void ClearSections()
-    {
-        foreach (ShopSectionUI section in _sections)
-        {
-            if (section != null)
+            Sections.Add(sectionUI);
+            var scroll = _sectionsParent.GetComponentInParent<ScrollRect>();
+
+            if (scroll != null)
             {
-                section.gameObject.SetActive(false);
-                Destroy(section.gameObject);
+                scroll.StopMovement();
+                scroll.verticalNormalizedPosition = 1;
             }
         }
 
-        _sections.Clear();
-        _slots.Clear();
+        private void OnShopChanged()
+        {
+            if (Slots.Count == 0)
+                return;
+
+            ShopInventory inventory = _shop.ReadInventory();
+            foreach (ShopSlotUI slot in Slots)
+            {
+                if (slot != null)
+                {
+                    slot.Refresh(inventory);
+                }
+            }
+        }
+
+        private void ClearSections()
+        {
+            foreach (ShopSectionUI section in Sections)
+            {
+                if (section != null)
+                {
+                    section.gameObject.SetActive(false);
+                    Destroy(section.gameObject);
+                }
+            }
+
+            Sections.Clear();
+            Slots.Clear();
+        }
     }
 }

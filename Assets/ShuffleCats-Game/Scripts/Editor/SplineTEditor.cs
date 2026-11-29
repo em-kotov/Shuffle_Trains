@@ -2,36 +2,37 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Splines;
 
-[CustomEditor(typeof(SplineContainer))]
-public class SplineTEditor : Editor
+namespace ShuffleCats.EditorTools
 {
-    private void OnSceneGUI()
+    [CustomEditor(typeof(SplineContainer))]
+    public class SplineTEditor : Editor
     {
-        var container = (SplineContainer)target;
-        var spline = container.Splines[0];
-        int knotCount = spline.Count;
-
-        if (knotCount < 2)
-            return;
-
-        float totalLength = spline.GetLength();
-        float cumulativeLength = 0f;
-
-        Handles.color = Color.cyan;
-
-        for (int i = 0; i < knotCount; i++)
+        private void OnSceneGUI()
         {
-            Vector3 worldPos = container.transform.TransformPoint(spline[i].Position);
-            float tAtKnot = cumulativeLength / totalLength;
+            var container = (SplineContainer)target;
+            var spline = container.Splines[0];
+            int knotCount = spline.Count;
 
-            Handles.Label(worldPos, $"t = {tAtKnot:F2}");
+            if (knotCount < 2)
+                return;
 
-            if (spline.Closed == false && i == knotCount - 1)
-                continue;
+            float totalLength = spline.GetLength();
+            float cumulativeLength = 0f;
 
-            int nextIndex = (i + 1) % knotCount;
-            BezierCurve curve = spline.GetCurve(i);
-            cumulativeLength += spline.GetCurveLength(i);
+            Handles.color = Color.cyan;
+
+            for (int i = 0; i < knotCount; i++)
+            {
+                Vector3 worldPos = container.transform.TransformPoint(spline[i].Position);
+                float tAtKnot = cumulativeLength / totalLength;
+
+                Handles.Label(worldPos, $"t = {tAtKnot:F2}");
+
+                if (spline.Closed == false && i == knotCount - 1)
+                    continue;
+
+                cumulativeLength += spline.GetCurveLength(i);
+            }
         }
     }
 }

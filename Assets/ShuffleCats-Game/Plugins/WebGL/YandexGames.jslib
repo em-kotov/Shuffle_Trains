@@ -1,26 +1,29 @@
 mergeInto(LibraryManager.library, {
 
-  YG_Init: function () {
+  YG_Init: function (targetPtr, callbacksPtr) {
+    var target = UTF8ToString(targetPtr);
+    var callbacks = JSON.parse(UTF8ToString(callbacksPtr));
     if (window.ygDispose) window.ygDispose();
     var disposed = false;
     var subscribedSdk = null;
     // YG_Init runs from Awake, before createUnityInstance() has resolved and
     // published window.unityInstance, so an early message has to wait for one
     // of the two entry points to exist rather than being dropped.
-    var send = function (method, param) {
+    var send = function (event, param) {
+      var method = callbacks[event];
       var payload = param === undefined ? "" : param;
 
       var attempt = function (retriesLeft) {
         if (disposed) return;
         try {
           if (typeof SendMessage === "function") {
-            SendMessage("YandexGamesBridge", method, payload);
+            SendMessage(target, method, payload);
             return;
           }
         } catch (e) { }
 
         if (window.unityInstance) {
-          window.unityInstance.SendMessage("YandexGamesBridge", method, payload);
+          window.unityInstance.SendMessage(target, method, payload);
           return;
         }
 
@@ -42,17 +45,17 @@ mergeInto(LibraryManager.library, {
       focused = focused && !document.hidden;
       if (focused === lastFocus) return;
       lastFocus = focused;
-      send("SetBrowserFocus", focused ? "1" : "0");
+      send("Focus", focused ? "1" : "0");
     };
     // Alt-Tab can leave the page visible. Check the document, not the canvas:
     // focus can move between elements without the player leaving the game.
     var syncFocus = function () { reportFocus(document.hasFocus()); };
     var blur = function () { reportFocus(false); };
-    var pause = function () { send("OnGameApiPause"); };
+    var pause = function () { send("Pause"); };
     var resume = function () {
       // An ad/SDK resume must not briefly restart a still-unfocused game.
       syncFocus();
-      send("OnGameApiResume");
+      send("Resume");
     };
 
     // Register before SDK/player initialization, including the initial focus
@@ -79,7 +82,7 @@ mergeInto(LibraryManager.library, {
     };
 
     if (typeof YaGames === "undefined") {
-      send("OnSdkFailed", "YaGames is not defined");
+      send("InitFailed", "YaGames is not defined");
       return;
     }
 
@@ -99,9 +102,9 @@ mergeInto(LibraryManager.library, {
         if (!disposed) window.ygPlayer = null;
       });
     }).then(function () {
-      send("OnSdkInitialized", "");
+      send("Initialized", "");
     }).catch(function (error) {
-      send("OnSdkFailed", String(error));
+      send("InitFailed", String(error));
     });
   },
 
@@ -133,7 +136,7 @@ mergeInto(LibraryManager.library, {
     var finish = function (wasShown) {
       if (finished) return;
       finished = true;
-      send("OnAdvClosed", wasShown ? "1" : "0");
+      send("AdClosed", wasShown ? "1" : "0");
     };
 
     if (!window.ysdk) {
@@ -146,7 +149,7 @@ mergeInto(LibraryManager.library, {
     try {
       window.ysdk.adv.showFullscreenAdv({
         callbacks: {
-          onOpen: function () { if (!finished) send("OnAdvOpened", ""); },
+          onOpen: function () { if (!finished) send("AdOpened", ""); },
           onClose: finish,
           onError: function () { finish(false); },
           onOffline: function () { finish(false); }
@@ -157,57 +160,38 @@ mergeInto(LibraryManager.library, {
     }
   },
 
-  YG_ShowRewardedVideo: function () {
-    var send = window.ygSend;
-    var finished = false;
-    var rewarded = false;
-    var finish = function (earned) {
-      if (finished) return;
-      finished = true;
-      send("OnRewardedClosed", earned ? "1" : "0");
-    };
-
-    if (!window.ysdk) {
-      finish(false);
-      return;
-    }
-
-    try {
-      window.ysdk.adv.showRewardedVideo({
-        callbacks: {
-          onOpen: function () { if (!finished) send("OnAdvOpened", ""); },
-          onRewarded: function () { if (!finished) rewarded = true; },
-          onClose: function () { finish(rewarded); },
-          onError: function () { finish(false); }
-        }
-      });
-    } catch (error) {
-      finish(false);
-    }
-  },
-
-  YG_SaveData: function (jsonPtr) {
+  YG_SaveData: function (requestId, jsonPtr) {
     var json = UTF8ToString(jsonPtr);
 
+    var send = window.ygSend;
     if (!window.ygPlayer) {
+      send("DataSaved", requestId + "\n0");
       return;
     }
 
-    try {
-      window.ygPlayer.setData(JSON.parse(json), true);
-    } catch (e) { }
+    Promise.resolve().then(function () {
+      return window.ygPlayer.setData(JSON.parse(json), true);
+    }).then(function () {
+      send("DataSaved", requestId + "\n1");
+    }).catch(function () {
+      send("DataSaved", requestId + "\n0");
+    });
   },
 
-  YG_LoadData: function () {
+  YG_LoadData: function (requestId) {
     if (!window.ygPlayer) {
-      window.ygSend("OnDataLoaded", "");
+      window.ygSend("DataLoaded", requestId + "\n");
       return;
     }
 
-    window.ygPlayer.getData().then(function (data) {
-      window.ygSend("OnDataLoaded", data ? JSON.stringify(data) : "");
+    var player = window.ygPlayer;
+    var send = window.ygSend;
+    Promise.resolve().then(function () {
+      return player.getData();
+    }).then(function (data) {
+      send("DataLoaded", requestId + "\n" + JSON.stringify(data || {}));
     }).catch(function () {
-      window.ygSend("OnDataLoaded", "");
+      send("DataLoaded", requestId + "\n");
     });
   },
 

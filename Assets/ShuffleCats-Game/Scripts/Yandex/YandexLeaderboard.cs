@@ -1,149 +1,153 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using UnityEngine;
+using ShuffleCats.GameManagers;
 
-public static class YandexLeaderboard
+#if UNITY_WEBGL && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
+
+namespace ShuffleCats.Yandex
 {
-    public const string TechnicalName = "levelsCompleted";
-    private const float RequestTimeout = 45f;
-    private static readonly Dictionary<int, PendingRequest> Pending = new();
-    private static int _nextId;
-    private static bool _scoreDirty;
-    private static bool _submitting;
-    private static float _nextSubmitAt;
-
-    public static void Read(Action<Result> callback) => Send("read", callback);
-
-    public static void Authorize(Action<Result> callback) => Send("authorize", callback);
-
-    public static void SyncScore()
+    public static class YandexLeaderboard
     {
-        if (LevelProgress.BestCompletedLevel > 0)
+        public const string TechnicalName = "levelsCompleted";
+        private const float RequestTimeout = 45f;
+        private static readonly Dictionary<int, PendingLeaderboardRequest> Pending = new ();
+        private static int _nextId;
+        private static bool _scoreDirty;
+        private static bool _submitting;
+        private static float _nextSubmitAt;
+
+        public static void Read(Action<LeaderboardResult> callback) => Send("read", callback);
+
+        public static void Authorize(Action<LeaderboardResult> callback) => Send("authorize", callback);
+
+        public static void SyncScore()
         {
-            _scoreDirty = true;
+            _scoreDirty = LevelProgress.BestCompletedLevel > 0;
         }
-        else
+
+        public static void Tick()
         {
-            _scoreDirty = false;
-        }
-    }
-
-    public static void Tick()
-    {
-        const float submitRetryDelaySeconds = 30f;
-
-        if (Pending.Count > 0)
-        {
-            var expired = new List<int>();
-
-            foreach (var pair in Pending)
+            if (Pending.Count > 0)
             {
-                if (Time.realtimeSinceStartup >= pair.Value.Deadline)
+                List<int> expired = null;
+
+                foreach (var pair in Pending)
+                {
+                    if (Time.realtimeSinceStartup < pair.Value.Deadline)
+                        continue;
+
+                    expired ??= new List<int>();
                     expired.Add(pair.Key);
+                }
+
+                if (expired != null)
+                {
+                    foreach (int id in expired)
+                        Complete(new LeaderboardResult { Id = id, Status = "timeout" });
+                }
             }
 
-            foreach (int id in expired)
-                Complete(new Result { Id = id, Status = "timeout" });
+            if (_scoreDirty == false || _submitting || YandexSdk.IsInitialized == false ||
+                Time.realtimeSinceStartup < _nextSubmitAt)
+                return;
+
+            SubmitScore();
         }
 
-        if (_scoreDirty == false || _submitting || YandexSdk.IsInitialized == false ||
-            Time.realtimeSinceStartup < _nextSubmitAt)
-            return;
-
-        _submitting = true;
-        int score = LevelProgress.BestCompletedLevel;
-        Send("submit", result =>
+        private static void SubmitScore()
         {
-            _submitting = false;
-            _nextSubmitAt = Time.realtimeSinceStartup + submitRetryDelaySeconds;
+            const float submitRetryDelaySeconds = 30f;
 
-            // Retain failed scores for a later retry; guest submission waits for explicit sign-in.
-            if (result.Status != "unauthorized" &&
-                (result.Succeeded == false || LevelProgress.BestCompletedLevel > score))
+            _submitting = true;
+            int score = LevelProgress.BestCompletedLevel;
+            Send("submit", result =>
             {
-                _scoreDirty = true;
+                _submitting = false;
+                _nextSubmitAt = Time.realtimeSinceStartup + submitRetryDelaySeconds;
+
+                _scoreDirty = result.Status != "unauthorized" &&
+                    (result.Succeeded == false || LevelProgress.BestCompletedLevel > score);
+            });
+        }
+
+        internal static void Receive(string json)
+        {
+            try
+            {
+                LeaderboardResult result = JsonUtility.FromJson<LeaderboardResult>(json);
+
+                if (result != null)
+                    Complete(result);
+            }
+            catch (ArgumentException exception)
+            {
+                Debug.LogWarning($"Yandex leaderboard returned invalid data: {exception.Message}");
+            }
+        }
+
+        internal static void ResetSession()
+        {
+            Pending.Clear();
+            _scoreDirty = _submitting = false;
+            _nextSubmitAt = 0;
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern void YG_LeaderboardRequest(string json);
+#endif
+
+        private static void Send(string action, Action<LeaderboardResult> callback)
+        {
+            if (YandexSdk.IsInitialized == false)
+            {
+                callback?.Invoke(new LeaderboardResult { Status = "unavailable" });
+                return;
+            }
+
+            var request = new LeaderboardRequest { Id = ++_nextId, Action = action,
+                Score = LevelProgress.BestCompletedLevel };
+            PendingLeaderboardRequest pendingRequest = new PendingLeaderboardRequest();
+
+            if (action == "authorize")
+            {
+                pendingRequest.Deadline = float.PositiveInfinity;
             }
             else
             {
-                _scoreDirty = false;
+                pendingRequest.Deadline = Time.realtimeSinceStartup + RequestTimeout;
             }
-        });
-    }
 
-    internal static void Receive(string json)
-    {
-        try
-        {
-            Result result = JsonUtility.FromJson<Result>(json);
-
-            if (result != null)
-                Complete(result);
-        }
-        catch (ArgumentException exception)
-        {
-            Debug.LogWarning($"Yandex leaderboard returned invalid data: {exception.Message}");
-        }
-    }
-
-    internal static void ResetSession()
-    {
-        Pending.Clear();
-        _scoreDirty = _submitting = false;
-        _nextSubmitAt = 0;
-    }
-
+            pendingRequest.Callback = callback;
+            Pending.Add(request.Id, pendingRequest);
 #if UNITY_WEBGL && !UNITY_EDITOR
-    [DllImport("__Internal")]
-    private static extern void YG_LeaderboardRequest(string json);
-#endif
-
-    private static void Send(string action, Action<Result> callback)
-    {
-        if (YandexSdk.IsInitialized == false)
-        {
-            callback?.Invoke(new Result { Status = "unavailable" });
-            return;
-        }
-
-        var request = new Request { Id = ++_nextId, Action = action, Score = LevelProgress.BestCompletedLevel };
-        PendingRequest pendingRequest = new PendingRequest();
-
-        // Do not time out an active login dialog; its lifetime belongs to the SDK and the user.
-        if (action == "authorize")
-        {
-            pendingRequest.Deadline = float.PositiveInfinity;
-        }
-        else
-        {
-            pendingRequest.Deadline = Time.realtimeSinceStartup + RequestTimeout;
-        }
-
-        pendingRequest.Callback = callback;
-        Pending.Add(request.Id, pendingRequest);
-#if UNITY_WEBGL && !UNITY_EDITOR
-        YG_LeaderboardRequest(JsonUtility.ToJson(request));
+            YG_LeaderboardRequest(JsonUtility.ToJson(request));
 #else
-        Complete(new Result { Id = request.Id, Status = "unavailable" });
+            Complete(new LeaderboardResult { Id = request.Id, Status = "unavailable" });
 #endif
+        }
+
+        private static void Complete(LeaderboardResult result)
+        {
+            if (Pending.TryGetValue(result.Id, out PendingLeaderboardRequest request) == false)
+                return;
+
+            Pending.Remove(result.Id);
+            result.Entries ??= Array.Empty<LeaderboardEntry>();
+
+            if (result.Authorized && string.IsNullOrEmpty(result.ScoreStatus) == false)
+                SyncScore();
+
+            request.Callback?.Invoke(result);
+        }
     }
 
-    private static void Complete(Result result)
-    {
-        if (Pending.TryGetValue(result.Id, out PendingRequest request) == false)
-            return;
-
-        Pending.Remove(result.Id);
-        result.Entries ??= Array.Empty<Entry>();
-
-        if (result.Authorized && string.IsNullOrEmpty(result.ScoreStatus) == false)
-            SyncScore();
-
-        request.Callback?.Invoke(result);
-    }
-
+    // Keep serialized field names in leaderboard messages unchanged: JsonUtility uses them as JSON keys.
     [Serializable]
-    public class Entry
+    public class LeaderboardEntry
     {
         [SerializeField]
         private int rank;
@@ -167,7 +171,7 @@ public static class YandexLeaderboard
     }
 
     [Serializable]
-    public class Result
+    public class LeaderboardResult
     {
         [SerializeField]
         private int id;
@@ -194,7 +198,7 @@ public static class YandexLeaderboard
         private string scoreStatus;
 
         [SerializeField]
-        private Entry[] entries = Array.Empty<Entry>();
+        private LeaderboardEntry[] entries = Array.Empty<LeaderboardEntry>();
 
         public int Id { get => id; set => id = value; }
 
@@ -212,13 +216,13 @@ public static class YandexLeaderboard
 
         public string ScoreStatus { get => scoreStatus; set => scoreStatus = value; }
 
-        public Entry[] Entries { get => entries; set => entries = value; }
+        public LeaderboardEntry[] Entries { get => entries; set => entries = value; }
 
         public bool Succeeded => Status == "ok";
     }
 
     [Serializable]
-    private class Request
+    internal class LeaderboardRequest
     {
         [SerializeField]
         private int id;
@@ -227,7 +231,7 @@ public static class YandexLeaderboard
         private string action;
 
         [SerializeField]
-        private string name = TechnicalName;
+        private string name = YandexLeaderboard.TechnicalName;
 
         [SerializeField]
         private int score;
@@ -241,10 +245,10 @@ public static class YandexLeaderboard
         public int Score { get => score; set => score = value; }
     }
 
-    private class PendingRequest
+    internal class PendingLeaderboardRequest
     {
         public float Deadline { get; set; }
 
-        public Action<Result> Callback { get; set; }
+        public Action<LeaderboardResult> Callback { get; set; }
     }
 }

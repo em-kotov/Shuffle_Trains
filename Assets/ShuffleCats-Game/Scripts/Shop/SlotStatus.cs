@@ -1,6 +1,11 @@
-public enum SlotStatus
+
+
+namespace ShuffleCats.Shopping
 {
-    Locked,
-    Owned,
-    Equipped,
+    public enum SlotStatus
+    {
+        Locked,
+        Owned,
+        Equipped,
+    }
 }

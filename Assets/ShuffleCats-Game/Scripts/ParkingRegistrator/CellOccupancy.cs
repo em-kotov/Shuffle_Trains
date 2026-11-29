@@ -1,6 +1,11 @@
-public enum CellOccupancy
+
+
+namespace ShuffleCats.Parking
 {
-    Free,
-    Car,
-    Border,
+    public enum CellOccupancy
+    {
+        Free,
+        Car,
+        Border,
+    }
 }

@@ -4,13 +4,23 @@ $puzzleSources = @(
     'Scripts/SorterRegistrator/SeatTracker.cs',
     'Scripts/SorterRegistrator/SorterRegistrator.cs',
     'Scripts/Car/SorterCar/PassengerTracker.cs',
-    'Scripts/Car/SorterCar/StationOperator.cs',
     'Scripts/Car/SorterCar/SorterCar.cs',
     'Scripts/Station/Station.cs',
     'Scripts/Passenger/Passenger.cs'
 )
 $puzzleRoot = Split-Path $PSScriptRoot
-$puzzleCode = "using System;`nusing System.Collections;`nusing System.Collections.Generic;`nusing System.Linq;`nusing UnityEngine;`n#pragma warning disable 0649`n"
+$puzzleCode = @"
+using ShuffleCats.Car.Sorting;
+using ShuffleCats.Passengers;
+using ShuffleCats.Sorting;
+using ShuffleCats.Stations;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+#pragma warning disable 0649
+"@ + "`n"
 foreach ($puzzleSource in $puzzleSources) {
     $puzzleText = Get-Content -Raw -LiteralPath (Join-Path $puzzleRoot $puzzleSource)
     $puzzleCode += [regex]::Replace($puzzleText, '(?m)^using [^;]+;\r?\n', '') + "`n"
@@ -20,7 +30,8 @@ Add-Type -TypeDefinition $puzzleCode
 [CapacityRegression]::EdgeCases()
 $puzzleReports = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'puzzle_layout_report.json') | ConvertFrom-Json
 foreach ($puzzleReport in $puzzleReports) {
-    $puzzleAsset = Get-Content -Raw -LiteralPath (Join-Path $puzzleRoot "Resources/Levels/Level-$($puzzleReport.level)-Layout.asset")
+    $layoutPath = Join-Path $puzzleRoot "Resources/Levels/Level-$($puzzleReport.level)-Layout.asset"
+    $puzzleAsset = Get-Content -Raw -LiteralPath $layoutPath
     $puzzleColors = [System.Collections.Generic.List[int]]::new()
     $puzzleBalls = [System.Collections.Generic.List[int[]]]::new()
     foreach ($puzzleCat in [regex]::Matches($puzzleAsset, '(?s)  - _color:.*?(?=  - _color:|  _activeStations:)')) {
@@ -42,4 +53,6 @@ foreach ($puzzleReport in $puzzleReports) {
     }
 }
 $puzzleLosingCount = @($puzzleReports | Where-Object { $null -ne $_.losing_order }).Count
-Write-Output "PASS: $([CapacityRegression]::Passed) assertions against production sorting/deadlock code; $($puzzleReports.Count) winning and $puzzleLosingCount losing orders, plus edge cases. Rendering/physics are stubbed."
+Write-Output ("PASS: $([CapacityRegression]::Passed) assertions against production sorting/deadlock code; " +
+    "$($puzzleReports.Count) winning and $puzzleLosingCount losing orders, " +
+    "plus edge cases. Rendering/physics are stubbed.")

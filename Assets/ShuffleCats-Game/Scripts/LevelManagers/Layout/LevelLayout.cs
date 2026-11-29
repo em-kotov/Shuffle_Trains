@@ -1,54 +1,56 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "LevelLayout", menuName = "ShuffleCats/Level Layout")]
-public class LevelLayout : ScriptableObject
+namespace ShuffleCats.LevelManagers.Layout
 {
-    [Header("Level")]
-    [SerializeField] private int _levelNumber = 1;
-    [SerializeField] private int _levelWinBonus = 100;
-    [SerializeField] private int _levelCarBonus = 10;
+    [CreateAssetMenu(fileName = "LevelLayout", menuName = "ShuffleCats/Level Layout")]
+    public class LevelLayout : ScriptableObject
+    {
+        [Header("Level")]
+        [SerializeField] private int _levelNumber = 1;
+        [SerializeField] private int _levelWinBonus = 100;
+        [SerializeField] private int _levelCarBonus = 10;
 
-    [Header("Track")]
-    [Tooltip("Per-level cats-on-track limit shown in the CatsCounter UI " +
-            "(MaxTextPrimary). 0 means inherit the base config's value.")]
-    [SerializeField] private int _maxCarsOnTrackCount = 0;
+        [Header("Track")]
+        [Tooltip("Per-level cats-on-track limit shown in the CatsCounter UI " +
+                "(MaxTextPrimary). 0 means inherit the base config's value.")]
+        [SerializeField] private int _maxCarsOnTrackCount = 0;
 
-    [Header("Cats")]
-    [SerializeField] private List<CatPlacement> _cats = new();
+        [Header("Cats")]
+        [SerializeField] private List<CatPlacement> _cats = new ();
 
-    [Tooltip("One flag per station in the base config, in the same order. " +
-            "Empty means all base stations are active.")]
-    [SerializeField] private List<bool> _activeStations = new();
+        [Tooltip("One flag per station in the base config, in the same order. " +
+                "Empty means all base stations are active.")]
+        [SerializeField] private List<bool> _activeStations = new ();
 
-    public int LevelNumber => _levelNumber;
+        public int LevelNumber => _levelNumber;
 
-    public int LevelWinBonus => _levelWinBonus;
+        public int LevelWinBonus => _levelWinBonus;
 
-    public int LevelCarBonus => _levelCarBonus;
+        public int LevelCarBonus => _levelCarBonus;
 
-    // Zero inherits the base config value.
-    public int MaxCarsOnTrackCount => _maxCarsOnTrackCount;
+        public int MaxCarsOnTrackCount => _maxCarsOnTrackCount;
 
-    public IReadOnlyList<CatPlacement> Cats => _cats;
+        public IReadOnlyList<CatPlacement> Cats => _cats;
 
-    public IReadOnlyList<bool> ActiveStations => _activeStations;
+        public IReadOnlyList<bool> ActiveStations => _activeStations;
 
 #if UNITY_EDITOR
-    public void EditorSet(
-        int levelNumber,
-        int winBonus,
-        int carBonus,
-        int maxCarsOnTrackCount,
-        List<CatPlacement> cats,
-        List<bool> activeStations)
-    {
-        _levelNumber = levelNumber;
-        _levelWinBonus = winBonus;
-        _levelCarBonus = carBonus;
-        _maxCarsOnTrackCount = maxCarsOnTrackCount;
-        _cats = cats;
-        _activeStations = activeStations;
-    }
+        public void EditorSet(
+            int levelNumber,
+            int winBonus,
+            int carBonus,
+            int maxCarsOnTrackCount,
+            List<CatPlacement> cats,
+            List<bool> activeStations)
+        {
+            _levelNumber = levelNumber;
+            _levelWinBonus = winBonus;
+            _levelCarBonus = carBonus;
+            _maxCarsOnTrackCount = maxCarsOnTrackCount;
+            _cats = cats;
+            _activeStations = activeStations;
+        }
 #endif
+    }
 }

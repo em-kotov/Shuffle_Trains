@@ -1,39 +1,43 @@
 using System.Collections.Generic;
 using UnityEngine;
+using ShuffleCats.Themes;
 
-[CreateAssetMenu(fileName = "ShopCatalog", menuName = "ShuffleCats/Shop/Catalog")]
-public class ShopCatalog : ScriptableObject
+namespace ShuffleCats.Shopping
 {
-    [SerializeField] private string _shopHeader = "Themes";
-    [SerializeField] private List<Theme> _themes = new List<Theme>();
-
-    public string ShopHeader => _shopHeader;
-
-    public IReadOnlyList<Theme> Themes => _themes;
-
-    public Theme Find(string id)
+    [CreateAssetMenu(fileName = "ShopCatalog", menuName = "ShuffleCats/Shop/Catalog")]
+    public class ShopCatalog : ScriptableObject
     {
-        foreach (Theme theme in _themes)
+        [SerializeField] private string _shopHeader = "Themes";
+        [SerializeField] private List<Theme> _themes = new List<Theme>();
+
+        public string ShopHeader => _shopHeader;
+
+        public IReadOnlyList<Theme> Themes => _themes;
+
+        public Theme Find(string id)
         {
-            if (theme != null && theme.Id == id)
+            foreach (Theme theme in _themes)
             {
-                return theme;
+                if (theme != null && theme.Id == id)
+                {
+                    return theme;
+                }
             }
+
+            return null;
         }
 
-        return null;
-    }
-
-    public Theme GetDefaultEquipped()
-    {
-        foreach (Theme theme in _themes)
+        public Theme GetDefaultEquipped()
         {
-            if (theme != null && theme.EquippedByDefault)
+            foreach (Theme theme in _themes)
             {
-                return theme;
+                if (theme != null && theme.EquippedByDefault)
+                {
+                    return theme;
+                }
             }
-        }
 
-        return null;
+            return null;
+        }
     }
 }

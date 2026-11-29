@@ -1,10 +1,7 @@
-using System;
-
-public interface IWalletSpender
+namespace ShuffleCats.Shopping
 {
-    event Action BalanceChanged;
-
-    int Balance { get; }
-
-    bool TrySpend(int amount);
+    public interface IWalletSpender
+    {
+        bool TrySpend(int amount);
+    }
 }

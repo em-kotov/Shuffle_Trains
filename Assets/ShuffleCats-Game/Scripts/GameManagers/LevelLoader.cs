@@ -1,22 +1,25 @@
-using UnityEngine;
 using UnityEngine.SceneManagement;
+using ShuffleCats.Yandex;
 
-public static class LevelLoader
+namespace ShuffleCats.GameManagers
 {
-    public static void LoadNextLevel()
+    public static class LevelLoader
     {
-        LevelProgress.Advance();
-        YandexSdk.ShowInterstitial(ReloadActiveScene);
-    }
+        public static void LoadNextLevel(int playedIndex)
+        {
+            LevelProgress.Advance(playedIndex);
+            YandexSdk.ShowInterstitial(ReloadActiveScene);
+        }
 
-    public static void RestartFromFirstLevel()
-    {
-        LevelProgress.Reset();
-        YandexSdk.ShowInterstitial(ReloadActiveScene);
-    }
+        public static void RestartFromFirstLevel()
+        {
+            LevelProgress.Reset();
+            YandexSdk.ShowInterstitial(ReloadActiveScene);
+        }
 
-    private static void ReloadActiveScene()
-    {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        private static void ReloadActiveScene()
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
     }
 }

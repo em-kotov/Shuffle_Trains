@@ -1,99 +1,101 @@
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Splines;
+using ShuffleCats.Parking;
+using ShuffleCats.Utility;
 
-public class SplineOperator : MonoBehaviour
+namespace ShuffleCats.Car.Splines
 {
-    private SplineAnimate _splineAnimate;
-    private ParkingRegistrator _parkingRegistrator;
-    private float _baseDuration;
-    private float _speedMultiplier = 1f;
-    private bool _isFollowingSpline;
-
-    private void Update()
+    public class SplineOperator : MonoBehaviour
     {
-        if (_isFollowingSpline == false)
-            return;
+        private SplineAnimate _splineAnimate;
+        private ParkingRegistrator _parkingRegistrator;
+        private float _baseDuration;
+        private float _speedMultiplier = 1f;
+        private bool _isFollowingSpline;
 
-        float multiplier = _parkingRegistrator.TrackSpeedMultiplier;
+        private void Update()
+        {
+            if (_isFollowingSpline == false)
+                return;
 
-        if (Mathf.Approximately(multiplier, _speedMultiplier))
-            return;
+            float multiplier = _parkingRegistrator.TrackSpeedMultiplier;
 
-        float normalizedTime = _splineAnimate.NormalizedTime;
-        _speedMultiplier = multiplier;
-        _splineAnimate.Duration = _baseDuration / _speedMultiplier;
-        _splineAnimate.NormalizedTime = normalizedTime;
-    }
+            if (Mathf.Approximately(multiplier, _speedMultiplier))
+                return;
 
-    public void Initialize(SplineAnimate splineAnimate, ParkingRegistrator parkingRegistrator)
-    {
-        _splineAnimate = splineAnimate;
-        _parkingRegistrator = parkingRegistrator;
-        _isFollowingSpline = false;
-    }
+            float normalizedTime = _splineAnimate.NormalizedTime;
+            _speedMultiplier = multiplier;
+            _splineAnimate.Duration = _baseDuration / _speedMultiplier;
+            _splineAnimate.NormalizedTime = normalizedTime;
+        }
 
-    public void EnableSplineAnimate(SplineContainer splineContainer, float startOffset, float speed)
-    {
-        _splineAnimate.enabled = true;
-        _splineAnimate.Container = splineContainer;
-        _splineAnimate.StartOffset = startOffset;
-        ConfigureDuration(splineContainer.Spline, speed);
+        public void Initialize(SplineAnimate splineAnimate, ParkingRegistrator parkingRegistrator)
+        {
+            _splineAnimate = splineAnimate;
+            _parkingRegistrator = parkingRegistrator;
+            _isFollowingSpline = false;
+        }
 
-        // OnEnable may restart with the old container/offset; restore entry before the trail samples it.
-        _splineAnimate.NormalizedTime = 0f;
-        _isFollowingSpline = true;
-        _splineAnimate.Play();
-    }
+        public void EnableSplineAnimate(SplineContainer splineContainer, float startOffset, float speed)
+        {
+            _splineAnimate.enabled = true;
+            _splineAnimate.Container = splineContainer;
+            _splineAnimate.StartOffset = startOffset;
+            ConfigureDuration(splineContainer.Spline, speed);
 
-    public void Pause()
-    {
-        _splineAnimate.Pause();
-    }
+            _splineAnimate.NormalizedTime = 0f;
+            _isFollowingSpline = true;
+            _splineAnimate.Play();
+        }
 
-    public void Play()
-    {
-        _splineAnimate.Play();
-    }
+        public void Pause()
+        {
+            _splineAnimate.Pause();
+        }
 
-    public Vector3 PrepareSwitchToNearest(SplineContainer newSplineContainer, Vector3 worldPosition, float speed, out float targetT)
-    {
-        const int nearestPointResolution = 32;
-        const int nearestPointIterations = 8;
+        public void Play()
+        {
+            _splineAnimate.Play();
+        }
 
-        _isFollowingSpline = false;
-        Vector3 localPosition = newSplineContainer.transform.InverseTransformPoint(worldPosition);
-        SplineUtilityExtension.GetNearestPoint(
-            newSplineContainer.Spline,
-            localPosition,
-            out float3 nearest,
-            out float t,
-            resolution: nearestPointResolution,
-            iterations: nearestPointIterations);
-        targetT = t;
+        public Vector3 PrepareSwitchToNearest(SplineContainer newSplineContainer, Vector3 worldPosition, float speed,
+            out float targetT)
+        {
+            const int nearestPointResolution = 32;
+            const int nearestPointIterations = 8;
 
-        // Setting NormalizedTime here would invoke SplineAnimate.UpdateTransform and teleport the cat.
-        _splineAnimate.Container = newSplineContainer;
-        _splineAnimate.StartOffset = 0f;
-        ConfigureDuration(newSplineContainer.Spline, speed);
-        return newSplineContainer.transform.TransformPoint(nearest);
-    }
+            _isFollowingSpline = false;
+            Vector3 localPosition = newSplineContainer.transform.InverseTransformPoint(worldPosition);
+            float3 nearest = SplineUtilityExtension.GetNearestPoint(
+                newSplineContainer.Spline,
+                localPosition,
+                out targetT,
+                resolution: nearestPointResolution,
+                iterations: nearestPointIterations);
 
-    public void ApplyNormalizedTime(float t)
-    {
-        _splineAnimate.NormalizedTime = t;
-        _isFollowingSpline = true;
-    }
+            _splineAnimate.Container = newSplineContainer;
+            _splineAnimate.StartOffset = 0f;
+            ConfigureDuration(newSplineContainer.Spline, speed);
+            return newSplineContainer.transform.TransformPoint(nearest);
+        }
 
-    private void ConfigureDuration(ISpline spline, float speed)
-    {
-        _baseDuration = CalculateDuration(spline, speed);
-        _speedMultiplier = _parkingRegistrator.TrackSpeedMultiplier;
-        _splineAnimate.Duration = _baseDuration / _speedMultiplier;
-    }
+        public void ApplyNormalizedTime(float t)
+        {
+            _splineAnimate.NormalizedTime = t;
+            _isFollowingSpline = true;
+        }
 
-    private float CalculateDuration(ISpline spline, float speed)
-    {
-        return spline.GetLength() / speed;
+        private void ConfigureDuration(ISpline spline, float speed)
+        {
+            _baseDuration = CalculateDuration(spline, speed);
+            _speedMultiplier = _parkingRegistrator.TrackSpeedMultiplier;
+            _splineAnimate.Duration = _baseDuration / _speedMultiplier;
+        }
+
+        private float CalculateDuration(ISpline spline, float speed)
+        {
+            return spline.GetLength() / speed;
+        }
     }
 }

@@ -477,7 +477,7 @@ Transform:
   m_Children:
   - {fileID: 960278112}
   - {fileID: 119208133}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 2114522308}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2114522306
 GameObject:
@@ -508,7 +508,8 @@ Transform:
   m_LocalPosition: {x: 1.4173318, y: 0.4057791, z: 0.68992156}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1209355814}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2114522309
@@ -524,10 +525,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _firstLevelIndex: 1
+  _audio: {fileID: 1209355812}
+  _wallet: {fileID: 92215200}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 2114522308}
   - {fileID: 92215199}
-  - {fileID: 1209355814}

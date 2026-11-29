@@ -1,76 +1,79 @@
 using UnityEngine;
+using ShuffleCats.Yandex;
 
-public static class LevelProgress
+namespace ShuffleCats.GameManagers
 {
-    // Legacy saves store the next zero-based level index, which also counts completed levels.
-    public static int BestCompletedLevel => Mathf.Max(
-        0,
-        Mathf.Max(
-            PlayerPrefs.GetInt(SaveKeys.BestCompletedLevel, 0),
-            PlayerPrefs.GetInt(SaveKeys.LevelIndex, 0)));
+    public static class LevelProgress
+    {
+        public static int BestCompletedLevel => Mathf.Max(
+            0,
+            Mathf.Max(
+                PlayerPrefs.GetInt(SaveKeys.BestCompletedLevel, 0),
+                PlayerPrefs.GetInt(SaveKeys.LevelIndex, 0)));
 
 #if UNITY_EDITOR
-    public static int EditorPreviewIndex
-    {
-        get => UnityEditor.SessionState.GetInt("ShuffleCats.LevelPreviewIndex", -1);
-        set => UnityEditor.SessionState.SetInt("ShuffleCats.LevelPreviewIndex", value);
-    }
-#endif
-
-    public static int CurrentIndex
-    {
-        get
+        public static int EditorPreviewIndex
         {
-#if UNITY_EDITOR
-            if (EditorPreviewIndex >= 0)
-                return EditorPreviewIndex;
-
-#endif
-            return PlayerPrefs.GetInt(SaveKeys.LevelIndex, 0);
+            get => UnityEditor.SessionState.GetInt("ShuffleCats.LevelPreviewIndex", -1);
+            set => UnityEditor.SessionState.SetInt("ShuffleCats.LevelPreviewIndex", value);
         }
+#endif
 
-        set
+        public static int CurrentIndex
         {
-#if UNITY_EDITOR
-            if (EditorPreviewIndex >= 0)
+            get
             {
-                EditorPreviewIndex = Mathf.Max(0, value);
-                return;
+#if UNITY_EDITOR
+                if (EditorPreviewIndex >= 0)
+                    return EditorPreviewIndex;
+
+#endif
+                return PlayerPrefs.GetInt(SaveKeys.LevelIndex, 0);
             }
 
-#endif
-            PlayerPrefs.SetInt(SaveKeys.LevelIndex, Mathf.Max(0, value));
-            PlayerPrefs.Save();
-            CloudSave.Push();
-        }
-    }
-
-    public static void RecordCompletion(int levelNumber)
-    {
+            set
+            {
 #if UNITY_EDITOR
-        if (EditorPreviewIndex >= 0)
-            return;
+                if (EditorPreviewIndex >= 0)
+                {
+                    EditorPreviewIndex = Mathf.Max(0, value);
+                    return;
+                }
 
 #endif
-        MergeBestCompletedLevel(levelNumber);
-        CloudSave.Push();
-        YandexLeaderboard.SyncScore();
-    }
+                PlayerPrefs.SetInt(SaveKeys.LevelIndex, Mathf.Max(0, value));
+                LocalSave.Save();
+            }
+        }
 
-    public static void MergeBestCompletedLevel(int levelNumber)
-    {
-        PlayerPrefs.SetInt(SaveKeys.BestCompletedLevel, Mathf.Max(BestCompletedLevel, levelNumber));
-        PlayerPrefs.Save();
-    }
+        public static void RecordCompletion(int levelNumber)
+        {
+#if UNITY_EDITOR
+            if (EditorPreviewIndex >= 0)
+                return;
 
-    public static void Advance()
-    {
-        CurrentIndex = CurrentIndex + 1;
-    }
+#endif
+            MergeBestCompletedLevel(levelNumber);
+            LocalSave.RequestUpload();
+            YandexLeaderboard.SyncScore();
+        }
 
-    public static void Reset()
-    {
-        MergeBestCompletedLevel(BestCompletedLevel);
-        CurrentIndex = 0;
+        public static void MergeBestCompletedLevel(int levelNumber)
+        {
+            PlayerPrefs.SetInt(SaveKeys.BestCompletedLevel, Mathf.Max(BestCompletedLevel, levelNumber));
+            PlayerPrefs.Save();
+        }
+
+        public static void Advance(int playedIndex)
+        {
+            if (CurrentIndex <= playedIndex)
+                CurrentIndex = playedIndex + 1;
+        }
+
+        public static void Reset()
+        {
+            MergeBestCompletedLevel(BestCompletedLevel);
+            CurrentIndex = 0;
+        }
     }
 }

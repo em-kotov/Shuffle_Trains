@@ -1,5 +1,8 @@
 using UnityEngine;
 
-public sealed class LocalizationIgnore : MonoBehaviour
+namespace ShuffleCats.Languages
 {
+    public sealed class LocalizationIgnore : MonoBehaviour
+    {
+    }
 }

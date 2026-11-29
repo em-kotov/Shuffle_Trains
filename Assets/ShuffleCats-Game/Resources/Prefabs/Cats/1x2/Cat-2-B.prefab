@@ -91,50 +91,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a207d5d9f78c05a46afa8a0d353c3e23, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &1205375396388124642
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5161172048792889558}
-  - component: {fileID: 8453517266733684148}
-  m_Layer: 0
-  m_Name: PassengerTracker
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5161172048792889558
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1205375396388124642}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 6439151042556543893}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8453517266733684148
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1205375396388124642}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 13fe5bdbfe13d5943b820ad64304d797, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1634656374414503660
 GameObject:
   m_ObjectHideFlags: 0
@@ -210,50 +166,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76d0c806ee762074aacf9467a3221858, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &1766227014738638488
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3057290676367200488}
-  - component: {fileID: 920604102250071739}
-  m_Layer: 0
-  m_Name: TrackSwitcher
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3057290676367200488
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1766227014738638488}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 6439151042556543893}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &920604102250071739
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1766227014738638488}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8868481aa8f5e464ba71427c484403c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &2021630113312413390
 GameObject:
   m_ObjectHideFlags: 0
@@ -290,11 +202,8 @@ Transform:
   - {fileID: 7902700774514996186}
   - {fileID: 5001789233333343762}
   - {fileID: 1463809153346635592}
-  - {fileID: 3057290676367200488}
   - {fileID: 7259846428952598211}
   - {fileID: 249256515648375234}
-  - {fileID: 5783125016569810188}
-  - {fileID: 5161172048792889558}
   - {fileID: 6696333735749830536}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -318,13 +227,10 @@ MonoBehaviour:
   _mover: {fileID: 3911854181696882068}
   _splineCar: {fileID: 6443444232799090446}
   _sorterCar: {fileID: 8569104860463032722}
-  _trackSwitcher: {fileID: 920604102250071739}
   _splineAnimate: {fileID: 8279809572554868432}
   _clickDetector: {fileID: 1063004317116569943}
   _scanner: {fileID: 3317639115707316861}
   _splineOperator: {fileID: 7876061151675159128}
-  _stationOperator: {fileID: 7936210034279362517}
-  _passengerTracker: {fileID: 8453517266733684148}
   _catTexture: {fileID: 7115594434768739088}
   _scaleAnimation: {fileID: 1631380817543011650}
   _bumpAnimation: {fileID: 1897472555608978037}
@@ -371,50 +277,6 @@ MonoBehaviour:
   _facingLock: {fileID: 0}
   _applyRotation: 0
   _rotateLeft: 0
---- !u!1 &2446867688053624798
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5783125016569810188}
-  - component: {fileID: 7936210034279362517}
-  m_Layer: 0
-  m_Name: StationOperator
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5783125016569810188
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2446867688053624798}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 6439151042556543893}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7936210034279362517
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2446867688053624798}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9c78cdd8654aab44695f89e09df269f1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &2826518670498979217
 GameObject:
   m_ObjectHideFlags: 0

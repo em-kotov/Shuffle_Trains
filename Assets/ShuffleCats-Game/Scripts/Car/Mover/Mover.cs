@@ -1,70 +1,47 @@
-using System;
 using System.Collections;
 using UnityEngine;
 
-public class Mover : MonoBehaviour
+namespace ShuffleCats.Car.Movement
 {
-    private float _slideDuration = 0.3f;
-    private Transform _carHead;
-
-    public event Action FinishedMoving;
-
-    public void Initialize(Transform carHead, float duration = 0.3f)
+    public class Mover : MonoBehaviour
     {
-        _carHead = carHead;
-        _slideDuration = duration;
-    }
+        private float _slideDuration = 0.3f;
+        private Transform _carHead;
 
-    public void MoveTo(Vector3 target, float percent = 1f, float speedMultiplier = 1f)
-    {
-        StartCoroutine(SmoothMoveTo(target, percent, speedMultiplier));
-    }
-
-    public void MoveToPercent(Vector3 target, float percent = 1f, float speedMultiplier = 1f)
-    {
-        StartCoroutine(SmoothMoveToPercent(target, percent, speedMultiplier));
-    }
-
-    private IEnumerator SmoothMoveTo(Vector3 target, float percent, float speedMultiplier)
-    {
-        const float minimumSpeedMultiplier = 0.01f;
-
-        float duration = _slideDuration / Mathf.Max(minimumSpeedMultiplier, speedMultiplier);
-        float elapsed = 0f;
-        Vector3 start = _carHead.position;
-
-        while (elapsed < duration)
+        public void Initialize(Transform carHead, float duration = 0.3f)
         {
-            elapsed += Time.deltaTime;
-            float time = elapsed / duration;
-            _carHead.position = Vector3.Lerp(start, target, time);
-            yield return null;
+            _carHead = carHead;
+            _slideDuration = duration;
         }
 
-        _carHead.position = target;
-        FinishedMoving?.Invoke();
-    }
-
-    private IEnumerator SmoothMoveToPercent(Vector3 target, float percent, float speedMultiplier)
-    {
-        const float minimumSpeedMultiplier = 0.01f;
-
-        float duration = _slideDuration / Mathf.Max(minimumSpeedMultiplier, speedMultiplier);
-        float elapsed = 0f;
-        Vector3 start = _carHead.position;
-        Vector3 newTarget;
-
-        newTarget = Vector3.Lerp(start, target, percent);
-
-        while (elapsed < duration)
+        public Coroutine MoveTo(Vector3 target, float speedMultiplier = 1f)
         {
-            elapsed += Time.deltaTime;
-            float time = elapsed / duration;
-            _carHead.position = Vector3.Lerp(start, newTarget, time);
-            yield return null;
+            return StartCoroutine(SmoothMoveTo(target, 1f, speedMultiplier));
         }
 
-        _carHead.position = newTarget;
-        FinishedMoving?.Invoke();
+        public Coroutine MoveToPercent(Vector3 target, float percent = 1f, float speedMultiplier = 1f)
+        {
+            return StartCoroutine(SmoothMoveTo(target, percent, speedMultiplier));
+        }
+
+        private IEnumerator SmoothMoveTo(Vector3 target, float percent, float speedMultiplier)
+        {
+            const float minimumSpeedMultiplier = 0.01f;
+
+            float duration = _slideDuration / Mathf.Max(minimumSpeedMultiplier, speedMultiplier);
+            float elapsed = 0f;
+            Vector3 start = _carHead.position;
+            Vector3 newTarget = percent >= 1f ? target : Vector3.Lerp(start, target, percent);
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float time = elapsed / duration;
+                _carHead.position = Vector3.Lerp(start, newTarget, time);
+                yield return null;
+            }
+
+            _carHead.position = newTarget;
+        }
     }
 }

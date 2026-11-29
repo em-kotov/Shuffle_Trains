@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb235d17ad744b1787587e7e91cee28c, type: 3}
+  m_Name: CatColorCatalog
+  m_EditorClassIdentifier: 
+  _entries:
+  - _color: 0
+    _tint: {r: 0.62, g: 0.79, b: 0.97, a: 1}
+    _gizmoTint: {r: 0, g: 0, b: 1, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 4903853139547112680, guid: 50912a5d4c834e74cbde5b5838b434de, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: 5d57827b0573bf347abebf89df962ab3, type: 3}
+  - _color: 1
+    _tint: {r: 0.81, g: 0.91, b: 0.73, a: 1}
+    _gizmoTint: {r: 0, g: 1, b: 0, a: 1}
+    _singleCatFacesRight: 1
+    _singlePrefab: {fileID: 4903853139547112680, guid: 2b4134fa490ee1d45aac86d559e980f5, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: 83492692cf125da45a4c24b03c785055, type: 3}
+  - _color: 2
+    _tint: {r: 1, g: 0.66, b: 0.82, a: 1}
+    _gizmoTint: {r: 1, g: 0, b: 1, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 4903853139547112680, guid: 7db4fb220424328499aa414db994b83f, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: 160ed0eaa4cd54a4ab1e227577ab3156, type: 3}
+  - _color: 3
+    _tint: {r: 1, g: 0.96, b: 0.6, a: 1}
+    _gizmoTint: {r: 1, g: 0.921568632, b: 0.0156862754, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 4903853139547112680, guid: a12c2274ec2ee864cb144e4ee53db5cf, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: 0f61c44bc9546a64b84712a14dbf0d09, type: 3}
+  - _color: 4
+    _tint: {r: 0.81, g: 0.57, b: 0.94, a: 1}
+    _gizmoTint: {r: 1, g: 0, b: 0, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 4903853139547112680, guid: 893432c1f602886419eb55da37ea0543, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: 7b0cc6c8c05468c45a3e71554f20f90a, type: 3}
+  - _color: 5
+    _tint: {r: 0.99, g: 0.68, b: 0.48, a: 1}
+    _gizmoTint: {r: 1, g: 0.921568632, b: 0.0156862754, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 4903853139547112680, guid: 5d79989ee71d1d548840c37295e7c54f, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: 6bfac6595a301b74f8ddf437cc8fe929, type: 3}
+  - _color: 6
+    _tint: {r: 0.72, g: 0.54, b: 0.5, a: 1}
+    _gizmoTint: {r: 0, g: 0, b: 0, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 4903853139547112680, guid: e3b2ccb01ef71bc4f9b3ae73e84fbe9e, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: bec442829189388428645a4f5272ada5, type: 3}
+  - _color: 7
+    _tint: {r: 0.942, g: 0.915, b: 1, a: 1}
+    _gizmoTint: {r: 1, g: 0, b: 1, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 4903853139547112680, guid: eee282f29e1d2b44b9c0e93c44cec5d8, type: 3}
+    _doublePrefab: {fileID: 4903853139547112680, guid: a4733973c72b0b7419f67e58b3bd0669, type: 3}
+  - _color: 8
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _gizmoTint: {r: 0, g: 0, b: 0, a: 1}
+    _singleCatFacesRight: 0
+    _singlePrefab: {fileID: 0}
+    _doublePrefab: {fileID: 0}

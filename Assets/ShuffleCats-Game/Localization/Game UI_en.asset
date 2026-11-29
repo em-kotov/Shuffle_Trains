@@ -294,8 +294,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2146731808501760
-    m_Localized: 0/2 means no cats on the track, out of 2 allowed. The number on
-      the right is the limit.
+    m_Localized: "0/{0} means the track is empty. The number on the right is the limit."
     m_Metadata:
       m_Items: []
   - m_Id: 2146731808501761
@@ -378,8 +377,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2160169892950016
-    m_Localized: '2/2: both places are occupied. Another cat can enter only after
-      a cat on the track collects all its yarn and leaves.'
+    m_Localized: "{0}/{0}: all places are occupied. Another cat can enter only after a cat on the track collects all its yarn and leaves."
     m_Metadata:
       m_Items: []
   - m_Id: 2166080854274048

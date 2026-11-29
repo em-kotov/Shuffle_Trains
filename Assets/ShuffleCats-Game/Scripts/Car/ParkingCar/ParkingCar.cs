@@ -1,159 +1,148 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using ShuffleCats.Audio;
+using ShuffleCats.Car.Movement;
+using ShuffleCats.Parking;
 
-public class ParkingCar : MonoBehaviour
+namespace ShuffleCats.Car.Parking
 {
-    private ParkingRegistrator _parkingRegistrator;
-    private Mover _mover;
-    private CarOrientation _orientation = CarOrientation.Horizontal;
-    private float _signDirection = 1;
-    private int _length;
-    private Vector3 _carPosition;
-    private bool _isMoving = false;
-    private bool _isAtBorderCell = false;
-    private ParkingCar _pendingBumpedCar;
-    private Vector2 _pendingImpactDir;
-
-    public event Action Bumped;
-
-    public event Action IsOnBorder;
-
-    public event Action DepartureStarted;
-
-    public event Action<Vector2> BumpReceived;
-
-    public event Action<Vector2> BumpAttempted;
-
-    public bool IsMoving => _isMoving;
-
-    public bool IsAtBorderCell => _isAtBorderCell;
-
-    public System.Collections.Generic.List<ParkingCar> GetBlockingCars() =>
-        _parkingRegistrator.GetBlockingCars(this, _orientation, _signDirection);
-
-    public void Initialize(
-        ParkingRegistrator parkingRegistrator,
-        Mover mover,
-        CarOrientation orientation,
-        float sign,
-        int length)
+    public class ParkingCar : MonoBehaviour
     {
-        _parkingRegistrator = parkingRegistrator;
-        _mover = mover;
-        _orientation = orientation;
-        _signDirection = sign;
-        _length = length;
+        public IMeowAudio MeowAudio { private get; set; }
 
-        _carPosition = transform.position;
-        _parkingRegistrator.RegisterCar(_carPosition, this);
-        _parkingRegistrator.RegisterTail(
-            this,
-            _carPosition,
-            _orientation,
-            _signDirection,
-            _length);
-    }
+        private ParkingRegistrator _parkingRegistrator;
+        private Mover _mover;
+        private CarOrientation _orientation = CarOrientation.Horizontal;
+        private float _signDirection = 1;
+        private int _length;
+        private Vector3 _carPosition;
+        private ParkingCar _pendingBumpedCar;
+        private Vector2 _pendingImpactDir;
 
-    public void OnPress()
-    {
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayMeow();
-    }
+        public event Action BorderReached;
 
-    public void OnClick()
-    {
-        const float minimumMoveSqrDistance = 0.0001f;
-        const float zeroImpactComponent = 0f;
+        public event Action DepartureStarted;
 
-        if (_isMoving)
-            return;
+        public event Action<Vector2> BumpReceived;
 
-        Vector3 furthestSlotToMoveIn = DetermineNextSlot(out CellOccupancy cellOccupancy, out ParkingCar bumpedCar);
+        public event Action<Vector2> BumpAttempted;
 
-        _pendingBumpedCar = null;
-        bool willMove;
+        public bool IsMoving { get; private set; }
 
-        if ((furthestSlotToMoveIn - _carPosition).sqrMagnitude > minimumMoveSqrDistance)
+        public bool IsAtBorderCell { get; private set; }
+
+        public System.Collections.Generic.List<ParkingCar> GetBlockingCars() =>
+            _parkingRegistrator.GetBlockingCars(this, _orientation, _signDirection);
+
+        public void Initialize(
+            ParkingRegistrator parkingRegistrator,
+            Mover mover,
+            CarOrientation orientation,
+            float sign,
+            int length)
         {
-            willMove = true;
-        }
-        else
-        {
-            willMove = false;
+            _parkingRegistrator = parkingRegistrator;
+            _mover = mover;
+            _orientation = orientation;
+            _signDirection = sign;
+            _length = length;
+
+            _carPosition = transform.position;
+            _parkingRegistrator.RegisterCar(_carPosition, this);
+            _parkingRegistrator.RegisterTail(
+                this,
+                _carPosition,
+                _orientation,
+                _signDirection,
+                _length);
         }
 
-        if (cellOccupancy == CellOccupancy.Car)
+        public void OnPress()
         {
-            Bumped?.Invoke();
+            MeowAudio?.PlayMeow();
+        }
 
-            if (bumpedCar != null)
+        public void OnClick()
+        {
+            const float minimumMoveSqrDistance = 0.0001f;
+
+            if (IsMoving)
+                return;
+
+            Vector3 furthestSlotToMoveIn = DetermineNextSlot(out CellOccupancy cellOccupancy, out ParkingCar bumpedCar);
+
+            _pendingBumpedCar = null;
+            bool willMove = (furthestSlotToMoveIn - _carPosition).sqrMagnitude > minimumMoveSqrDistance;
+
+            switch (cellOccupancy)
             {
-                Vector2 impactDir;
+                case CellOccupancy.Car when bumpedCar != null:
+                    Vector2 impactDir = _orientation == CarOrientation.Horizontal
+                        ? new Vector2(_signDirection, 0f)
+                        : new Vector2(0f, _signDirection);
 
-                if (_orientation == CarOrientation.Horizontal)
-                {
-                    impactDir = new Vector2(_signDirection, zeroImpactComponent);
-                }
-                else
-                {
-                    impactDir = new Vector2(zeroImpactComponent, _signDirection);
-                }
+                    if (willMove)
+                    {
+                        _pendingBumpedCar = bumpedCar;
+                        _pendingImpactDir = impactDir;
+                        break;
+                    }
 
-                if (willMove)
-                {
-                    _pendingBumpedCar = bumpedCar;
-                    _pendingImpactDir = impactDir;
-                }
-                else
-                {
                     BumpAttempted?.Invoke(impactDir);
                     bumpedCar.PlayBumpEffect(impactDir);
-                }
+                    break;
+                case CellOccupancy.Border:
+                    IsAtBorderCell = true;
+                    DepartureStarted?.Invoke();
+
+                    if (willMove == false)
+                    {
+                        BorderReached?.Invoke();
+                        return;
+                    }
+                    break;
             }
+
+            if (willMove)
+                StartCoroutine(SmoothMoveTo(furthestSlotToMoveIn));
         }
 
-        if (cellOccupancy == CellOccupancy.Border)
+        public Vector3 DetermineNextSlot(out CellOccupancy cellOccupancy, out ParkingCar bumpedCar)
         {
-            _isAtBorderCell = true;
-            DepartureStarted?.Invoke();
+            _carPosition = transform.position;
 
-            if (willMove == false)
+            return _parkingRegistrator.GetFurthestCellToMove(
+                this,
+                _carPosition,
+                _orientation,
+                _signDirection,
+                out cellOccupancy,
+                out bumpedCar);
+        }
+
+        public void PlayBumpEffect(Vector2 impactDir)
+        {
+            BumpReceived?.Invoke(impactDir);
+        }
+
+        private void FinishMovement()
+        {
+            IsMoving = false;
+
+            if (IsAtBorderCell)
             {
-                IsOnBorder?.Invoke();
+                _parkingRegistrator.RegisterCar(transform.position, this);
+                _parkingRegistrator.RegisterTail(
+                    this,
+                    transform.position,
+                    _orientation,
+                    _signDirection,
+                    _length);
+                BorderReached?.Invoke();
                 return;
             }
-        }
 
-        if (willMove)
-            StartCoroutine(SmoothMoveTo(furthestSlotToMoveIn));
-    }
-
-    public Vector3 DetermineNextSlot(out CellOccupancy cellOccupancy, out ParkingCar bumpedCar)
-    {
-        _carPosition = transform.position;
-
-        return _parkingRegistrator.GetFurthestCellToMove(
-            this,
-            _carPosition,
-            _orientation,
-            _signDirection,
-            out cellOccupancy,
-            out bumpedCar);
-    }
-
-    public void PlayBumpEffect(Vector2 impactDir)
-    {
-        BumpReceived?.Invoke(impactDir);
-    }
-
-    public void OnFinishedMoving()
-    {
-        _isMoving = false;
-
-        if (_isAtBorderCell)
-        {
-            // Keep the border cell reserved while waiting, or another cat can move into it.
             _parkingRegistrator.RegisterCar(transform.position, this);
             _parkingRegistrator.RegisterTail(
                 this,
@@ -161,54 +150,43 @@ public class ParkingCar : MonoBehaviour
                 _orientation,
                 _signDirection,
                 _length);
-            IsOnBorder?.Invoke();
-            return;
+
+            if (_pendingBumpedCar != null)
+            {
+                BumpAttempted?.Invoke(_pendingImpactDir);
+                _pendingBumpedCar.PlayBumpEffect(_pendingImpactDir);
+                _pendingBumpedCar = null;
+            }
         }
 
-        _parkingRegistrator.RegisterCar(transform.position, this);
-        _parkingRegistrator.RegisterTail(
-            this,
-            transform.position,
-            _orientation,
-            _signDirection,
-            _length);
-
-        if (_pendingBumpedCar != null)
+        public void Deactivate()
         {
-            BumpAttempted?.Invoke(_pendingImpactDir);
-            _pendingBumpedCar.PlayBumpEffect(_pendingImpactDir);
-            _pendingBumpedCar = null;
+            _parkingRegistrator.UnregisterCar(
+                transform.position,
+                this,
+                _orientation,
+                _signDirection,
+                _length);
         }
-    }
 
-    public void Deactivate()
-    {
-        _parkingRegistrator.UnregisterCar(
-            transform.position,
-            this,
-            _orientation,
-            _signDirection,
-            _length);
-    }
+        private IEnumerator SmoothMoveTo(Vector3 target)
+        {
+            IsMoving = true;
+            _parkingRegistrator.UnregisterCar(
+                transform.position,
+                this,
+                _orientation,
+                _signDirection,
+                _length);
+            _parkingRegistrator.ReserveCells(
+                target,
+                this,
+                _orientation,
+                _signDirection,
+                _length);
 
-    private IEnumerator SmoothMoveTo(Vector3 target)
-    {
-        _isMoving = true;
-        _parkingRegistrator.UnregisterCar(
-            transform.position,
-            this,
-            _orientation,
-            _signDirection,
-            _length);
-        _parkingRegistrator.ReserveCells(
-            target,
-            this,
-            _orientation,
-            _signDirection,
-            _length);
-
-        _mover.MoveTo(target);
-
-        yield return new WaitUntil(() => _isMoving == false);
+            yield return _mover.MoveTo(target);
+            FinishMovement();
+        }
     }
 }

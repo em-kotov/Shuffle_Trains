@@ -1,79 +1,66 @@
 using System;
 using UnityEngine;
+using ShuffleCats.Themes;
+using ShuffleCats.GameManagers;
 
-public class Shop : MonoBehaviour
+namespace ShuffleCats.Shopping
 {
-    [SerializeField] private ShopCatalog _catalog;
-
-    private IShopRepository _repository;
-    private IWalletSpender _wallet;
-
-    public event Action Changed;
-
-    public ShopCatalog Catalog => _catalog;
-
-    public IWalletSpender Wallet => _wallet;
-
-    private void Awake()
+    public class Shop : MonoBehaviour
     {
-        _repository = new ShopRepository(_catalog);
-    }
+        [SerializeField] private ShopCatalog _catalog;
 
-    public void Initialize(IWalletSpender wallet)
-    {
-        _wallet = wallet;
-    }
+        private IShopRepository _repository;
+        private IWalletSpender _wallet;
 
-    public SlotStatus GetStatus(Theme theme)
-    {
-        if (theme == null)
+        public event Action Changed;
+
+        public ShopCatalog Catalog => _catalog;
+
+        private void OnEnable() => LocalSave.Restored += OnSaveRestored;
+
+        private void OnDisable() => LocalSave.Restored -= OnSaveRestored;
+
+        private void OnSaveRestored() => Changed?.Invoke();
+
+        public void Initialize(IWalletSpender wallet, IShopRepository repository)
         {
-            return SlotStatus.Locked;
+            _wallet = wallet;
+            _repository = repository;
         }
 
-        if (_repository.GetEquipped() == theme.Id)
+        public ShopInventory ReadInventory() => _repository?.ReadInventory() ?? default;
+
+        public bool TryBuy(Theme theme)
         {
-            return SlotStatus.Equipped;
+            if (theme == null || _wallet == null || _repository == null)
+            {
+                return false;
+            }
+
+            if (ReadInventory().IsOwned(theme.Id))
+            {
+                return false;
+            }
+
+            if (_wallet.TrySpend(theme.Price) == false)
+            {
+                return false;
+            }
+
+            _repository.MarkOwned(theme.Id);
+            Changed?.Invoke();
+            return true;
         }
 
-        if (_repository.IsOwned(theme.Id))
+        public void Equip(Theme theme)
         {
-            return SlotStatus.Owned;
+            if (theme == null || _repository == null || ReadInventory().IsOwned(theme.Id) == false)
+            {
+                return;
+            }
+
+            _repository.SetEquipped(theme.Id);
+            Changed?.Invoke();
         }
-
-        return SlotStatus.Locked;
-    }
-
-    public bool TryBuy(Theme theme)
-    {
-        if (theme == null || _wallet == null)
-        {
-            return false;
-        }
-
-        if (_repository.IsOwned(theme.Id))
-        {
-            return false;
-        }
-
-        if (_wallet.TrySpend(theme.Price) == false)
-        {
-            return false;
-        }
-
-        _repository.MarkOwned(theme.Id);
-        Changed?.Invoke();
-        return true;
-    }
-
-    public void Equip(Theme theme)
-    {
-        if (theme == null || _repository.IsOwned(theme.Id) == false)
-        {
-            return;
-        }
-
-        _repository.SetEquipped(theme.Id);
-        Changed?.Invoke();
     }
 }

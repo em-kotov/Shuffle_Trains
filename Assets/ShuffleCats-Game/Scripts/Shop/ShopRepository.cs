@@ -1,96 +1,90 @@
 using System.Collections.Generic;
 using UnityEngine;
+using ShuffleCats.GameManagers;
+using ShuffleCats.Themes;
 
-public class ShopRepository : IShopRepository
+namespace ShuffleCats.Shopping
 {
-    private readonly HashSet<string> _owned;
-
-    public ShopRepository(ShopCatalog catalog)
+    public class ShopRepository : IShopRepository
     {
-        if (catalog != null && PlayerPrefs.GetInt(SaveKeys.ShopSeeded, 0) == 0)
+        public ShopRepository(ShopCatalog catalog)
         {
-            Seed(catalog);
-        }
-
-        _owned = LoadOwned();
-    }
-
-    public bool IsOwned(string id)
-    {
-        return _owned.Contains(id);
-    }
-
-    public void MarkOwned(string id)
-    {
-        if (_owned.Add(id))
-        {
-            SaveOwned();
-        }
-    }
-
-    public string GetEquipped()
-    {
-        return PlayerPrefs.GetString(SaveKeys.ShopEquipped, string.Empty);
-    }
-
-    public void SetEquipped(string id)
-    {
-        PlayerPrefs.SetString(SaveKeys.ShopEquipped, id);
-        PlayerPrefs.Save();
-        CloudSave.Push();
-    }
-
-    private void Seed(ShopCatalog catalog)
-    {
-        List<string> ownedIds = new List<string>();
-
-        foreach (Theme theme in catalog.Themes)
-        {
-            if (theme != null && theme.OwnedByDefault)
+            if (catalog != null && PlayerPrefs.GetInt(SaveKeys.ShopSeeded, 0) == 0)
             {
-                ownedIds.Add(theme.Id);
+                Seed(catalog);
             }
         }
 
-        PlayerPrefs.SetString(SaveKeys.ShopOwned, string.Join(",", ownedIds));
-
-        Theme defaultEquipped = catalog.GetDefaultEquipped();
-
-        if (defaultEquipped != null)
+        public ShopInventory ReadInventory()
         {
-            PlayerPrefs.SetString(SaveKeys.ShopEquipped, defaultEquipped.Id);
+            return new ShopInventory(LoadOwned(), GetEquipped());
         }
 
-        PlayerPrefs.SetInt(SaveKeys.ShopSeeded, 1);
-        PlayerPrefs.Save();
-        CloudSave.Push();
-    }
-
-    private HashSet<string> LoadOwned()
-    {
-        HashSet<string> result = new HashSet<string>();
-        string raw = PlayerPrefs.GetString(SaveKeys.ShopOwned, string.Empty);
-
-        if (string.IsNullOrEmpty(raw))
+        public void MarkOwned(string id)
         {
+            var owned = LoadOwned();
+            if (owned.Add(id))
+            {
+                PlayerPrefs.SetString(SaveKeys.ShopOwned, string.Join(",", owned));
+                LocalSave.Save();
+            }
+        }
+
+        public string GetEquipped()
+        {
+            return PlayerPrefs.GetString(SaveKeys.ShopEquipped, string.Empty);
+        }
+
+        public void SetEquipped(string id)
+        {
+            PlayerPrefs.SetString(SaveKeys.ShopEquipped, id);
+            LocalSave.Save();
+        }
+
+        private void Seed(ShopCatalog catalog)
+        {
+            List<string> ownedIds = new List<string>();
+
+            foreach (Theme theme in catalog.Themes)
+            {
+                if (theme != null && theme.OwnedByDefault)
+                {
+                    ownedIds.Add(theme.Id);
+                }
+            }
+
+            PlayerPrefs.SetString(SaveKeys.ShopOwned, string.Join(",", ownedIds));
+
+            Theme defaultEquipped = catalog.GetDefaultEquipped();
+
+            if (defaultEquipped != null)
+            {
+                PlayerPrefs.SetString(SaveKeys.ShopEquipped, defaultEquipped.Id);
+            }
+
+            PlayerPrefs.SetInt(SaveKeys.ShopSeeded, 1);
+            LocalSave.Save();
+        }
+
+        private HashSet<string> LoadOwned()
+        {
+            HashSet<string> result = new HashSet<string>();
+            string raw = PlayerPrefs.GetString(SaveKeys.ShopOwned, string.Empty);
+
+            if (string.IsNullOrEmpty(raw))
+            {
+                return result;
+            }
+
+            foreach (string id in raw.Split(','))
+            {
+                if (string.IsNullOrEmpty(id) == false)
+                {
+                    result.Add(id);
+                }
+            }
+
             return result;
         }
-
-        foreach (string id in raw.Split(','))
-        {
-            if (string.IsNullOrEmpty(id) == false)
-            {
-                result.Add(id);
-            }
-        }
-
-        return result;
-    }
-
-    private void SaveOwned()
-    {
-        PlayerPrefs.SetString(SaveKeys.ShopOwned, string.Join(",", _owned));
-        PlayerPrefs.Save();
-        CloudSave.Push();
     }
 }

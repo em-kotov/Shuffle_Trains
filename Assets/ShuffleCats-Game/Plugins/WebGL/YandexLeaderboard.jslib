@@ -52,14 +52,14 @@ mergeInto(LibraryManager.library, {
           return null;
         }
         if (request.action !== "authorize" || (player && player.isAuthorized())) return player;
-        send("OnAuthDialogState", "1");
+        send("AuthDialog", "1");
         return Promise.resolve().then(function () { return sdk.auth.openAuthDialog(); }).then(function () {
           return getPlayer();
         }).catch(function () {
           result.status = "cancelled";
           return null;
         }).then(function (authorizedPlayer) {
-          send("OnAuthDialogState", "0");
+          send("AuthDialog", "0");
           return authorizedPlayer;
         });
       }).then(function (player) {
@@ -166,7 +166,7 @@ mergeInto(LibraryManager.library, {
       result.status = errorCode(error);
       result.retryAfter = 16;
     }).then(function () {
-      send("OnLeaderboardResult", JSON.stringify(result));
+      send("Leaderboard", JSON.stringify(result));
     });
   }
 });

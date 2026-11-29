@@ -7,200 +7,164 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using ShuffleCats.GameManagers;
 
-public static class Localization
-{
-    public const string TableName = "Game UI";
-    public const string Auto = "auto";
-
-#if UNITY_EDITOR
-    public const string EditorLanguageKey = "ShuffleCats.PreviewLanguage";
+#if !UNITY_EDITOR
+using ShuffleCats.Yandex;
 #endif
 
-    private static readonly Dictionary<string, StringTable> Tables = new();
-    private static readonly List<AsyncOperationHandle<StringTable>> Handles = new();
-    private static readonly HashSet<string> RussianCodes = new() { "ru", "be", "kk", "uk", "uz" };
-
-    public static event Action Changed;
-
-    public enum Language
+namespace ShuffleCats.Languages
+{
+    public static class Localization
     {
-        English,
-        Russian,
-        Turkish,
-    }
+        public const string TableName = "Game UI";
+        public const string Auto = "auto";
 
-    public static bool IsReady { get; private set; }
+#if UNITY_EDITOR
+        public const string EditorLanguageKey = "ShuffleCats.PreviewLanguage";
+#endif
 
-    public static string Preference => NormalizePreference(PlayerPrefs.GetString(SaveKeys.Language, Auto));
+        private static readonly Dictionary<string, StringTable> Tables = new ();
+        private static readonly List<AsyncOperationHandle<StringTable>> Handles = new ();
+        private static readonly HashSet<string> RussianCodes = new () { "ru", "be", "kk", "uk", "uz" };
 
-    public static Language Current => Resolve(LocalizationSettings.SelectedLocale?.Identifier.Code);
+        public static event Action Changed;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void Reset()
-    {
-        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+        public static bool IsReady { get; private set; }
 
-        foreach (var handle in Handles)
+        public static string Preference => NormalizePreference(PlayerPrefs.GetString(SaveKeys.Language, Auto));
+
+        public static string CurrentCode => LocalizationSettings.SelectedLocale?.Identifier.Code ?? "en";
+
+        public static IEnumerator Initialize()
         {
-            if (handle.IsValid())
-                Addressables.Release(handle);
-        }
+            if (IsReady)
+                yield break;
 
-        Handles.Clear();
-        Tables.Clear();
-        IsReady = false;
-        Changed = null;
-    }
+            yield return LocalizationSettings.InitializationOperation;
 
-    public static IEnumerator Initialize()
-    {
-        if (IsReady)
-            yield break;
-
-        yield return LocalizationSettings.InitializationOperation;
-
-        foreach (Locale locale in LocalizationSettings.AvailableLocales.Locales)
-        {
-            var handle = LocalizationSettings.StringDatabase.GetTableAsync(TableName, locale);
-            yield return handle;
-
-            if (handle.Status != AsyncOperationStatus.Succeeded || handle.Result == null)
+            foreach (Locale locale in LocalizationSettings.AvailableLocales.Locales)
             {
-                Debug.LogError("Could not load UI translations for " + locale.Identifier.Code);
-                continue;
+                var handle = LocalizationSettings.StringDatabase.GetTableAsync(TableName, locale);
+                yield return handle;
+
+                if (handle.Status != AsyncOperationStatus.Succeeded || handle.Result == null)
+                {
+                    Debug.LogError("Could not load UI translations for " + locale.Identifier.Code);
+                    continue;
+                }
+
+                Addressables.ResourceManager.Acquire(handle);
+                Handles.Add(handle);
+                Tables[locale.Identifier.Code] = handle.Result;
             }
 
-            // Retain loaded tables so immediate WebGL lookups never need WaitForCompletion.
-            Addressables.ResourceManager.Acquire(handle);
-            Handles.Add(handle);
-            Tables[locale.Identifier.Code] = handle.Result;
+            IsReady = true;
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+            ApplyPreference();
         }
 
-        IsReady = true;
-        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
-        LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
-        ApplyPreference();
-    }
-
-    public static void Select(string preference)
-    {
-        preference = NormalizePreference(preference);
-        PlayerPrefs.SetString(SaveKeys.Language, preference);
-        PlayerPrefs.Save();
-        var previous = LocalizationSettings.SelectedLocale;
-        ApplyPreference();
-
-        // Auto and a manual choice can resolve to the same locale.
-        if (previous == LocalizationSettings.SelectedLocale)
-            Changed?.Invoke();
-    }
-
-    public static string Get(string english)
-    {
-        if (string.IsNullOrEmpty(english))
-            return english;
-
-        if (Tables.TryGetValue(Code(Current), out var table))
+        public static void Select(string preference)
         {
-            return table.GetEntry(english)?.LocalizedValue ?? english;
+            preference = NormalizePreference(preference);
+            PlayerPrefs.SetString(SaveKeys.Language, preference);
+            PlayerPrefs.Save();
+            var previous = LocalizationSettings.SelectedLocale;
+            ApplyPreference();
+
+            if (previous == LocalizationSettings.SelectedLocale)
+                Changed?.Invoke();
         }
-        else
+
+        public static string Get(string english)
         {
-            return english;
+            if (string.IsNullOrEmpty(english))
+                return english;
+
+            if (Tables.TryGetValue(CurrentCode, out var table))
+            {
+                return table.GetEntry(english)?.LocalizedValue ?? english;
+            }
+            else
+            {
+                return english;
+            }
         }
-    }
 
-    public static bool HasKey(string english) => string.IsNullOrEmpty(english) == false
-        && Tables.TryGetValue("en", out var table) && table.GetEntry(english) != null;
+        public static bool HasKey(string english) => string.IsNullOrEmpty(english) == false
+            && Tables.TryGetValue("en", out var table) && table.GetEntry(english) != null;
 
-    public static string Format(string english, params object[] arguments) => string.Format(Get(english), arguments);
+        public static string Format(string english, params object[] arguments) =>
+            string.Format(Get(english), arguments);
 
-    public static string NormalizePreference(string value)
-    {
-        if (value == "en" || value == "ru" || value == "tr")
+        public static string NormalizePreference(string value)
         {
-            return value;
+            if (string.IsNullOrWhiteSpace(value) || value == Auto)
+                return Auto;
+
+            return LocalizationSettings.AvailableLocales.GetLocale(value)?.Identifier.Code ?? Auto;
         }
-        else
+
+        public static string ResolveCode(string languageCode)
         {
-            return Auto;
-        }
-    }
-
-    public static string Code(Language language)
-    {
-        if (language == Language.Turkish)
-        {
-            return "tr";
-        }
-        else if (language == Language.Russian)
-        {
-            return "ru";
-        }
-        else
-        {
-            return "en";
-        }
-    }
-
-    public static Language Resolve(string languageCode)
-    {
-        string code = (languageCode ?? string.Empty).Trim().ToLowerInvariant().Split('-', '_')[0];
-
-        if (code == "tr")
-        {
-            return Language.Turkish;
-        }
-        else if (RussianCodes.Contains(code))
-        {
-            return Language.Russian;
-        }
-        else
-        {
-            return Language.English;
-        }
-    }
-
-    private static void ApplyPreference()
-    {
-        if (IsReady == false)
-            return;
-
-        string code = Preference;
-
-        if (code == Auto)
-            code = DetectLanguageCode();
-
-        var locale = LocalizationSettings.AvailableLocales.GetLocale(Code(Resolve(code)));
-
-        if (locale != null)
-            LocalizationSettings.SelectedLocale = locale;
-    }
-
-    private static string DetectLanguageCode()
-    {
-#if UNITY_EDITOR
-        return UnityEditor.EditorPrefs.GetString(EditorLanguageKey, "ru");
-#else
-        if (YandexSdk.IsInitialized)
-            return YandexSdk.Language;
-
-        switch (Application.systemLanguage)
-        {
-            case SystemLanguage.Turkish:
-                return "tr";
-            case SystemLanguage.Russian:
-                return "ru";
-            case SystemLanguage.Ukrainian:
-                return "uk";
-            case SystemLanguage.Belarusian:
-                return "be";
-            default:
+            if (string.IsNullOrWhiteSpace(languageCode))
                 return "en";
-        }
-#endif
-    }
 
-    private static void OnLocaleChanged(Locale locale) => Changed?.Invoke();
+            string code = languageCode.Trim().Replace('_', '-');
+            var locale = LocalizationSettings.AvailableLocales.GetLocale(code);
+            if (locale != null)
+                return locale.Identifier.Code;
+
+            string language = code.Split('-')[0].ToLowerInvariant();
+            return RussianCodes.Contains(language) ? "ru" : "en";
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Reset()
+        {
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+
+            foreach (var handle in Handles)
+            {
+                if (handle.IsValid())
+                    Addressables.Release(handle);
+            }
+
+            Handles.Clear();
+            Tables.Clear();
+            IsReady = false;
+            Changed = null;
+        }
+
+        private static void ApplyPreference()
+        {
+            if (IsReady == false)
+                return;
+
+            string code = Preference;
+
+            if (code == Auto)
+                code = DetectLanguageCode();
+
+            var locale = LocalizationSettings.AvailableLocales.GetLocale(ResolveCode(code));
+
+            if (locale != null)
+                LocalizationSettings.SelectedLocale = locale;
+        }
+
+        private static string DetectLanguageCode()
+        {
+#if UNITY_EDITOR
+            return UnityEditor.EditorPrefs.GetString(EditorLanguageKey, "ru");
+#else
+            if (YandexSdk.IsInitialized)
+                return YandexSdk.Language;
+
+            return new LocaleIdentifier(Application.systemLanguage).Code;
+#endif
+        }
+
+        private static void OnLocaleChanged(Locale locale) => Changed?.Invoke();
+    }
 }

@@ -1,25 +1,29 @@
-public static class ThemeResolver
+using ShuffleCats.Shopping;
+
+namespace ShuffleCats.Themes
 {
-    public static Theme GetEquipped(ShopCatalog catalog)
+    public static class ThemeResolver
     {
-        if (catalog == null)
+        public static Theme GetEquipped(ShopCatalog catalog, IShopRepository repository)
         {
-            return null;
-        }
-
-        ShopRepository repository = new ShopRepository(catalog);
-        string equippedId = repository.GetEquipped();
-
-        if (string.IsNullOrEmpty(equippedId) == false)
-        {
-            Theme theme = catalog.Find(equippedId);
-
-            if (theme != null)
+            if (catalog == null)
             {
-                return theme;
+                return null;
             }
-        }
 
-        return catalog.GetDefaultEquipped();
+            string equippedId = repository.GetEquipped();
+
+            if (string.IsNullOrEmpty(equippedId) == false)
+            {
+                Theme theme = catalog.Find(equippedId);
+
+                if (theme != null)
+                {
+                    return theme;
+                }
+            }
+
+            return catalog.GetDefaultEquipped();
+        }
     }
 }

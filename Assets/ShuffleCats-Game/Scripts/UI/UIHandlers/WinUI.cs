@@ -1,42 +1,52 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using ShuffleCats.GameManagers;
+using ShuffleCats.Languages;
 
-public class WinUI : UIPanel
+namespace ShuffleCats.UI.UIHandlers
 {
-    [SerializeField] private TextMeshProUGUI _levelText;
-    [SerializeField] private Button _nextButton;
-
-    private void OnEnable()
+    public class WinUI : UIPanel
     {
-        _nextButton.onClick.AddListener(LevelLoader.LoadNextLevel);
-        _nextButton.onClick.AddListener(AudioManager.PlayUIClickStatic);
-    }
+        [SerializeField] private TextMeshProUGUI _levelText;
+        [SerializeField] private Button _nextButton;
 
-    private void OnDisable()
-    {
-        _nextButton.onClick.RemoveListener(LevelLoader.LoadNextLevel);
-        _nextButton.onClick.RemoveListener(AudioManager.PlayUIClickStatic);
-    }
+        private int _playedIndex;
 
-    public void ShowWindow(int levelNumber)
-    {
-        this.Show();
-        _nextButton.interactable = true;
-        ShowText(levelNumber);
+        private void OnNextClicked() => LevelLoader.LoadNextLevel(_playedIndex);
 
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayWin();
-    }
+        private void OnEnable()
+        {
+            _nextButton.onClick.AddListener(OnNextClicked);
+            _nextButton.onClick.AddListener(OnButtonClicked);
+        }
 
-    public void HideWindow()
-    {
-        _nextButton.interactable = false;
-        this.Hide();
-    }
+        private void OnDisable()
+        {
+            _nextButton.onClick.RemoveListener(OnNextClicked);
+            _nextButton.onClick.RemoveListener(OnButtonClicked);
+        }
 
-    private void ShowText(int levelNumber)
-    {
-        LocalizationBinder.Set(_levelText, "Level {0} completed!", levelNumber);
+        public void ShowWindow(int levelNumber)
+        {
+            this.Show();
+            _nextButton.interactable = true;
+            ShowText(levelNumber);
+
+            if (GameAudio != null)
+                GameAudio.PlayWin();
+        }
+
+        public void Initialize(int playedIndex)
+        {
+            _playedIndex = playedIndex;
+            _nextButton.interactable = false;
+            this.Hide();
+        }
+
+        private void ShowText(int levelNumber)
+        {
+            LocalizationBinder.Set(_levelText, "Level {0} completed!", levelNumber);
+        }
     }
 }

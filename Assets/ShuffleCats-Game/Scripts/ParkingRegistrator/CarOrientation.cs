@@ -1,5 +1,10 @@
-public enum CarOrientation
+
+
+namespace ShuffleCats.Parking
 {
-    Horizontal,
-    Vertical,
+    public enum CarOrientation
+    {
+        Horizontal,
+        Vertical,
+    }
 }

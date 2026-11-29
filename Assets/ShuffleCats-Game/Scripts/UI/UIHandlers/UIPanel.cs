@@ -1,40 +1,47 @@
 using UnityEngine;
+using ShuffleCats.Audio;
 
-public abstract class UIPanel : MonoBehaviour
+namespace ShuffleCats.UI.UIHandlers
 {
-    [SerializeField] private CanvasGroup _panel;
-
-    public bool IsVisible => _panel != null && _panel.gameObject.activeInHierarchy && _panel.alpha > 0f;
-
-    public virtual bool BlocksGameplay => IsVisible;
-
-    protected void BindPanel(CanvasGroup panel) => _panel = panel;
-
-    protected virtual void Show()
+    public abstract class UIPanel : MonoBehaviour, IAudioConsumer
     {
-        const float backdropOpacity = 0.6f;
+        [SerializeField] private CanvasGroup _panel;
 
-        // Some scenes override or disable the prefab image; restore its visibility with the panel.
-        if (_panel.TryGetComponent<UnityEngine.UI.Image>(out var backdrop))
+        public IGameAudio GameAudio { protected get; set; }
+
+        protected void OnButtonClicked() => GameAudio?.PlayUIClick();
+
+        public bool IsVisible => _panel != null && _panel.gameObject.activeInHierarchy && _panel.alpha > 0f;
+
+        public virtual bool BlocksGameplay => IsVisible;
+
+        protected void BindPanel(CanvasGroup panel) => _panel = panel;
+
+        protected virtual void Show()
         {
-            backdrop.enabled = true;
-            backdrop.color = new Color(0f, 0f, 0f, backdropOpacity);
-            backdrop.sprite = null;
-            backdrop.type = UnityEngine.UI.Image.Type.Simple;
-            backdrop.raycastTarget = true;
+            const float backdropOpacity = 0.6f;
+
+            if (_panel.TryGetComponent<UnityEngine.UI.Image>(out var backdrop))
+            {
+                backdrop.enabled = true;
+                backdrop.color = new Color(0f, 0f, 0f, backdropOpacity);
+                backdrop.sprite = null;
+                backdrop.type = UnityEngine.UI.Image.Type.Simple;
+                backdrop.raycastTarget = true;
+            }
+
+            _panel.alpha = 1;
+            _panel.blocksRaycasts = true;
+            _panel.interactable = true;
+            _panel.gameObject.SetActive(true);
         }
 
-        _panel.alpha = 1;
-        _panel.blocksRaycasts = true;
-        _panel.interactable = true;
-        _panel.gameObject.SetActive(true);
-    }
-
-    protected virtual void Hide()
-    {
-        _panel.alpha = 0;
-        _panel.blocksRaycasts = false;
-        _panel.interactable = false;
-        _panel.gameObject.SetActive(false);
+        protected virtual void Hide()
+        {
+            _panel.alpha = 0;
+            _panel.blocksRaycasts = false;
+            _panel.interactable = false;
+            _panel.gameObject.SetActive(false);
+        }
     }
 }

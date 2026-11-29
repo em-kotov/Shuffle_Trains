@@ -1,58 +1,47 @@
 using UnityEngine;
 
-public class RotationFixer : MonoBehaviour
+namespace ShuffleCats.Car.Effects
 {
-    [Tooltip("Sprite transform to rotate when no SpriteFacingLock is wired (usually CatTexture).")]
-    [SerializeField] private Transform _target;
-    [Tooltip("The cat's SpriteFacingLock. The spin goes through it so it survives the per-frame rotation lock. Wire manually.")]
-    [SerializeField] private SpriteFacingLock _facingLock;
-    [Tooltip("Enable to rotate the target on track entry. Disable to leave it untouched.")]
-    [SerializeField] private bool _applyRotation;
-    [Tooltip("Rotate +90 on Y when on, -90 when off.")]
-    [SerializeField] private bool _rotateLeft;
-
-    public void SetConfig(bool applyRotation, bool rotateLeft)
+    public class RotationFixer : MonoBehaviour
     {
-        _applyRotation = applyRotation;
-        _rotateLeft = rotateLeft;
-    }
+        [Tooltip("Sprite transform to rotate when no SpriteFacingLock is wired (usually CatTexture).")]
+        [SerializeField] private Transform _target;
+        [Tooltip(
+            "The cat's SpriteFacingLock. The spin goes through it so it survives the per-frame rotation lock. " +
+            "Wire manually.")]
+        [SerializeField] private SpriteFacingLock _facingLock;
+        [Tooltip("Enable to rotate the target on track entry. Disable to leave it untouched.")]
+        [SerializeField] private bool _applyRotation;
+        [Tooltip("Rotate +90 on Y when on, -90 when off.")]
+        [SerializeField] private bool _rotateLeft;
 
-    public void ApplyFix()
-    {
-        const float quarterTurnDegrees = 90f;
-
-        if (_applyRotation == false)
-            return;
-
-        float angle;
-
-        if (_rotateLeft)
+        public void SetConfig(bool applyRotation, bool rotateLeft)
         {
-            angle = quarterTurnDegrees;
-        }
-        else
-        {
-            angle = -quarterTurnDegrees;
+            _applyRotation = applyRotation;
+            _rotateLeft = rotateLeft;
         }
 
-        // Direct transform rotation would be overwritten by SpriteFacingLock.
-        if (_facingLock != null)
+        public void ApplyFix()
         {
-            _facingLock.ApplyRestSpin(angle);
-            return;
-        }
+            const float quarterTurnDegrees = 90f;
 
-        if (_target != null)
-        {
-            Vector3 euler = _target.localEulerAngles;
-            euler.y = angle;
-            _target.localEulerAngles = euler;
-            return;
-        }
+            if (_applyRotation == false)
+                return;
 
-        Debug.LogWarning(
-            $"{nameof(RotationFixer)} on '{name}': assign a SpriteFacingLock " +
-            "or a Target in the inspector — there is nothing to rotate.",
-            this);
+            float angle = _rotateLeft ? quarterTurnDegrees : -quarterTurnDegrees;
+
+            if (_facingLock != null)
+            {
+                _facingLock.ApplyRestSpin(angle);
+                return;
+            }
+
+            if (_target != null)
+            {
+                Vector3 euler = _target.localEulerAngles;
+                euler.y = angle;
+                _target.localEulerAngles = euler;
+            }
+        }
     }
 }

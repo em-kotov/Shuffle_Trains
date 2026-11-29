@@ -1,15 +1,20 @@
 using UnityEngine;
+using ShuffleCats.Sorting;
+using ShuffleCats.Utility;
 
-public class Passenger : MonoBehaviour
+namespace ShuffleCats.Passengers
 {
-    [SerializeField] private SpriteRenderer _model;
-
-    public CatColor CatColor { get; private set; }
-
-    public void AssignColor(CatColor catColor)
+    public class Passenger : MonoBehaviour
     {
-        CatColor = catColor;
-        Color color = ColorHelper.GetColor(CatColor);
-        _model.color = color;
+        [SerializeField] private SpriteRenderer _model;
+
+        public CatColor CatColor { get; private set; }
+
+        public void AssignColor(CatColor catColor)
+        {
+            CatColor = catColor;
+            Color color = ColorHelper.GetColor(CatColor);
+            _model.color = color;
+        }
     }
 }

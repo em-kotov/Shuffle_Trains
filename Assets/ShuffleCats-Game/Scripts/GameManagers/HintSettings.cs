@@ -1,50 +1,50 @@
+using System;
+using System.Globalization;
 using UnityEngine;
 
-public static class HintSettings
+namespace ShuffleCats.GameManagers
 {
-    private static bool? _enabled;
-
-    public static bool Enabled
+    public static class HintSettings
     {
-        get
-        {
-            if (_enabled.HasValue == false)
-            {
-                if (PlayerPrefs.GetInt(SaveKeys.Hints, 1) != 0)
-                {
-                    _enabled = true;
-                }
-                else
-                {
-                    _enabled = false;
-                }
-            }
+        public static event Action Changed;
 
-            return _enabled.Value;
+        public static bool Enabled { get; private set; }
+        public static long ChangedAt { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void Load()
+        {
+            Enabled = PlayerPrefs.GetInt(SaveKeys.Hints, 1) != 0;
+            long.TryParse(PlayerPrefs.GetString(SaveKeys.HintsChangedAt, ""), NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out long timestamp);
+            ChangedAt = timestamp > 0 ? timestamp : (PlayerPrefs.HasKey(SaveKeys.Hints) ? 1 : 0);
         }
 
-        set
+        public static void SetEnabled(bool enabled)
         {
-            if (Enabled == value)
+            if (Enabled == enabled)
                 return;
 
-            _enabled = value;
-            int enabledValue;
+            Store(enabled, Math.Max(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ChangedAt + 1));
+            LocalSave.RequestUpload();
+        }
 
-            if (value)
-            {
-                enabledValue = 1;
-            }
-            else
-            {
-                enabledValue = 0;
-            }
+        internal static void Merge(bool enabled, long timestamp)
+        {
+            if (timestamp > ChangedAt)
+                Store(enabled, timestamp);
+            else if (ChangedAt > timestamp)
+                LocalSave.RequestUpload();
+        }
 
-            PlayerPrefs.SetInt(SaveKeys.Hints, enabledValue);
+        private static void Store(bool enabled, long timestamp)
+        {
+            Enabled = enabled;
+            ChangedAt = timestamp;
+            PlayerPrefs.SetInt(SaveKeys.Hints, enabled ? 1 : 0);
+            PlayerPrefs.SetString(SaveKeys.HintsChangedAt, timestamp.ToString(CultureInfo.InvariantCulture));
             PlayerPrefs.Save();
+            Changed?.Invoke();
         }
     }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void Reset() => _enabled = null;
 }

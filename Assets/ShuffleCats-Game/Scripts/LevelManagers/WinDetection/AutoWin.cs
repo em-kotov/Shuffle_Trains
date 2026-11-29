@@ -1,54 +1,58 @@
 using System;
 using UnityEngine;
+using ShuffleCats.UI.UIHandlers;
+using ShuffleCats.Yandex;
 
-public class AutoWin : MonoBehaviour
+namespace ShuffleCats.LevelManagers.WinDetection
 {
-    [SerializeField] private WinUI _winUI;
-    [SerializeField] private LastLevelUI _lastLevelUI;
-
-    private int _totalCarsCount;
-    private int _currentCarsCount;
-    private int _levelNumber;
-    private bool _isLastLevel;
-    private int _startCarsCount = 0;
-
-    public event Action WinLevel;
-
-    public void Initialize(int totalCarsCount, int levelNumber, bool isLastLevel)
+    public class AutoWin : MonoBehaviour
     {
-        _totalCarsCount = totalCarsCount;
-        _levelNumber = levelNumber;
-        _isLastLevel = isLastLevel;
-        _currentCarsCount = _startCarsCount;
+        [SerializeField] private WinUI _winUI;
+        [SerializeField] private LastLevelUI _lastLevelUI;
 
-        _winUI.HideWindow();
+        private int _totalCarsCount;
+        private int _currentCarsCount;
+        private int _levelNumber;
+        private bool _isLastLevel;
 
-        if (_lastLevelUI != null)
-            _lastLevelUI.HideWindow();
-    }
+        public event Action LevelCompleted;
 
-    public void AddCar()
-    {
-        _currentCarsCount++;
-
-        if (_currentCarsCount == _totalCarsCount)
+        public void Initialize(int totalCarsCount, int levelNumber, bool isLastLevel, int playedIndex)
         {
-            ShootWin();
+            _totalCarsCount = totalCarsCount;
+            _levelNumber = levelNumber;
+            _isLastLevel = isLastLevel;
+            _currentCarsCount = 0;
+
+            _winUI.Initialize(playedIndex);
+
+            if (_lastLevelUI != null)
+                _lastLevelUI.HideWindow();
         }
-    }
 
-    public void ShootWin()
-    {
-        WinLevel?.Invoke();
-        YandexSdk.GameplayStop();
-
-        if (_isLastLevel && _lastLevelUI != null)
+        public void AddCar()
         {
-            _lastLevelUI.ShowWindow();
+            _currentCarsCount++;
+
+            if (_currentCarsCount == _totalCarsCount)
+            {
+                CompleteLevel();
+            }
         }
-        else
+
+        public void CompleteLevel()
         {
-            _winUI.ShowWindow(_levelNumber);
+            LevelCompleted?.Invoke();
+            YandexSdk.GameplayStop();
+
+            if (_isLastLevel && _lastLevelUI != null)
+            {
+                _lastLevelUI.ShowWindow();
+            }
+            else
+            {
+                _winUI.ShowWindow(_levelNumber);
+            }
         }
     }
 }

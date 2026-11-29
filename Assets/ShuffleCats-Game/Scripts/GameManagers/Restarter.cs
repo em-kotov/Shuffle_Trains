@@ -1,9 +1,12 @@
 using UnityEngine.SceneManagement;
 
-public static class Restarter
+namespace ShuffleCats.GameManagers
 {
-    public static void ReloadScene()
+    public static class Restarter
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        public static void ReloadScene()
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
     }
 }

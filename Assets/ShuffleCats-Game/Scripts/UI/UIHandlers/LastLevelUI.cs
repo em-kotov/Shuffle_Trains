@@ -1,34 +1,40 @@
 using UnityEngine;
 using UnityEngine.UI;
+using ShuffleCats.GameManagers;
 
-public class LastLevelUI : UIPanel
+namespace ShuffleCats.UI.UIHandlers
 {
-    [SerializeField] private Button _playAgainButton;
-
-    private void OnEnable()
+    public class LastLevelUI : UIPanel
     {
-        _playAgainButton.onClick.AddListener(LevelLoader.RestartFromFirstLevel);
-        _playAgainButton.onClick.AddListener(AudioManager.PlayUIClickStatic);
-    }
+        [SerializeField] private Button _playAgainButton;
 
-    private void OnDisable()
-    {
-        _playAgainButton.onClick.RemoveListener(LevelLoader.RestartFromFirstLevel);
-        _playAgainButton.onClick.RemoveListener(AudioManager.PlayUIClickStatic);
-    }
+        private static void OnPlayAgainClicked() => LevelLoader.RestartFromFirstLevel();
 
-    public void ShowWindow()
-    {
-        this.Show();
-        _playAgainButton.interactable = true;
+        private void OnEnable()
+        {
+            _playAgainButton.onClick.AddListener(OnPlayAgainClicked);
+            _playAgainButton.onClick.AddListener(OnButtonClicked);
+        }
 
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayWin();
-    }
+        private void OnDisable()
+        {
+            _playAgainButton.onClick.RemoveListener(OnPlayAgainClicked);
+            _playAgainButton.onClick.RemoveListener(OnButtonClicked);
+        }
 
-    public void HideWindow()
-    {
-        _playAgainButton.interactable = false;
-        this.Hide();
+        public void ShowWindow()
+        {
+            this.Show();
+            _playAgainButton.interactable = true;
+
+            if (GameAudio != null)
+                GameAudio.PlayWin();
+        }
+
+        public void HideWindow()
+        {
+            _playAgainButton.interactable = false;
+            this.Hide();
+        }
     }
 }

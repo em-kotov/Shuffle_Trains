@@ -316,9 +316,9 @@
       "tr": "Yol sayacına bak"
     },
     {
-      "en": "0/2 means no cats on the track, out of 2 allowed. The number on the right is the limit.",
-      "ru": "0/2 — на дорожке пока нет котов, а помещаются двое. Число справа показывает, сколько котов могут ехать одновременно.",
-      "tr": "0/2, yolda hiç kedi yok ve en fazla 2 kedi olabilir demek. Sağdaki sayı sınırı gösterir."
+      "en": "0/{0} means the track is empty. The number on the right is the limit.",
+      "ru": "0/{0} — дорожка пуста. Число справа показывает, сколько котов помещается на дорожке.",
+      "tr": "0/{0}, yolun boş olduğunu gösterir. Sağdaki sayı yola sığan kedi sayısıdır."
     },
     {
       "en": "These are the baskets",
@@ -371,9 +371,9 @@
       "tr": "Yol dolu"
     },
     {
-      "en": "2/2: both places are occupied. Another cat can enter only after a cat on the track collects all its yarn and leaves.",
-      "ru": "2/2 — оба места заняты. Следующий кот сможет выехать, только когда один из котов на дорожке соберёт все свои клубки и уйдёт.",
-      "tr": "2/2: iki yer de dolu. Başka bir kedi ancak yoldaki bir kedi tüm yumaklarını toplayıp ayrılınca yola girebilir."
+      "en": "{0}/{0}: all places are occupied. Another cat can enter only after a cat on the track collects all its yarn and leaves.",
+      "ru": "{0}/{0} — все места заняты. Следующий кот сможет выехать, когда один из котов соберёт все свои клубки и уйдёт.",
+      "tr": "{0}/{0}: tüm yerler dolu. Başka bir kedi ancak yoldaki bir kedi tüm yumaklarını toplayıp ayrılınca yola girebilir."
     },
     {
       "en": "Now the track is stuck",

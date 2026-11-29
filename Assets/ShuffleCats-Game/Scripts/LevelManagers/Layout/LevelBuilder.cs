@@ -1,80 +1,61 @@
 using System.Collections.Generic;
 using UnityEngine;
+using ShuffleCats.Car.Subscribers;
+using ShuffleCats.Sorting;
 
-public class LevelBuilder : MonoBehaviour
+namespace ShuffleCats.LevelManagers.Layout
 {
-    private const string CatPrefabRoot = "Prefabs/Cats";
-
-    [Header("Spawn Parent (optional)")]
-    [SerializeField] private Transform _catsParent;
-
-    public List<Subscriber> BuildCats(LevelConfig gridConfig, IReadOnlyList<CatPlacement> cats)
+    public class LevelBuilder : MonoBehaviour
     {
-        List<Subscriber> result = new();
-        Transform catsParent;
+        [Header("Spawn Parent (optional)")]
+        [SerializeField] private Transform _catsParent;
 
-        if (_catsParent != null)
+        public List<Subscriber> BuildCats(LevelConfig gridConfig, IReadOnlyList<CatPlacement> cats)
         {
-            catsParent = _catsParent;
-        }
-        else
-        {
-            catsParent = transform;
-        }
+            List<Subscriber> result = new ();
+            Transform catsParent = _catsParent != null ? _catsParent : transform;
 
-        foreach (CatPlacement placement in cats)
-        {
-            Subscriber prefab = ResolveCatPrefab(placement.Color, placement.Length);
-
-            if (prefab == null)
+            if (gridConfig == null || cats == null)
             {
-                Debug.LogError($"LevelBuilder - missing cat prefab for color " +
-                            $"{placement.Color} length {placement.Length}");
-                continue;
+                Debug.LogError("LevelBuilder requires a grid configuration and a list of cat placements.", this);
+                return result;
             }
 
-            Vector3 worldPosition = gridConfig.CellToWorld(placement.Cell);
-            Subscriber cat = Instantiate(prefab, worldPosition, Quaternion.Euler(placement.EulerAngles));
-            cat.transform.SetParent(catsParent, worldPositionStays: true);
-            cat.Configure(
-                placement.Orientation,
-                placement.SignDirection,
-                placement.InvertFlip,
-                placement.TrackFlipSeparate,
-                placement.InvertFlipTrack,
-                placement.ApplyRotationFix,
-                placement.RotateFixLeft,
-                placement.Passengers);
-            result.Add(cat);
+            CatColorCatalog catalog = CatColorCatalog.Default;
+            for (int i = 0; i < cats.Count; i++)
+            {
+                CatPlacement placement = cats[i];
+                if (placement == null)
+                {
+                    Debug.LogError($"LevelBuilder - empty cat placement at index {i}.", this);
+                    continue;
+                }
+
+                Subscriber prefab = catalog.Find(placement.Color)?.GetPrefab(placement.Length);
+
+                if (prefab == null)
+                {
+                    Debug.LogError($"LevelBuilder - missing cat prefab for color " +
+                                $"{placement.Color} length {placement.Length}");
+                    continue;
+                }
+
+                Vector3 worldPosition = gridConfig.ConvertCellToWorld(placement.Cell);
+                Subscriber cat = Instantiate(prefab, worldPosition, Quaternion.Euler(placement.EulerAngles));
+                cat.transform.SetParent(catsParent, worldPositionStays: true);
+                cat.Configure(
+                    placement.Orientation,
+                    placement.SignDirection,
+                    placement.InvertFlip,
+                    placement.TrackFlipSeparate,
+                    placement.InvertFlipTrack,
+                    placement.ApplyRotationFix,
+                    placement.RotateFixLeft,
+                    placement.Passengers);
+                result.Add(cat);
+            }
+
+            return result;
         }
-
-        return result;
-    }
-
-    private static string ColorCode(CatColor color)
-    {
-        return color switch
-        {
-            CatColor.Blue => "B",
-            CatColor.Green => "G",
-            CatColor.Pink => "P",
-            CatColor.Yellow => "Y",
-            CatColor.Purple => "Pu",
-            CatColor.Orange => "O",
-            CatColor.Brown => "Br",
-            CatColor.Iridiscent => "Ir",
-            _ => null,
-        };
-    }
-
-    private Subscriber ResolveCatPrefab(CatColor color, int length)
-    {
-        string code = ColorCode(color);
-
-        if (code == null)
-            return null;
-
-        string path = $"{CatPrefabRoot}/1x{length}/Cat-{length}-{code}";
-        return Resources.Load<Subscriber>(path);
     }
 }

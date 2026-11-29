@@ -1,106 +1,116 @@
-using System;
 using UnityEngine;
+using ShuffleCats.Audio;
+using ShuffleCats.GameManagers;
+using ShuffleCats.UI.UIHandlers;
 
-public class Wallet : MonoBehaviour, IWalletSpender
+namespace ShuffleCats.Wallets
 {
-    private WalletUI _walletUI;
-    private int _levelCarBonus;
-    private int _levelWinBonus;
-    private int _currentMoney;
-    private int _levelBalance;
-    private int _defaultBalance = 0;
-
-    public event Action BalanceChanged;
-
-    public int Balance => _currentMoney;
-
-    private void Awake()
+    public class Wallet : MonoBehaviour, ILevelWallet, IAudioConsumer
     {
-        DontDestroyOnLoad(gameObject);
-        _currentMoney = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
-    }
+        public IGameAudio GameAudio { private get; set; }
 
-    public bool TrySpend(int amount)
-    {
-        const int zeroAmount = 0;
+        private WalletUI _walletUI;
+        private int _levelCarBonus;
+        private int _levelWinBonus;
+        private int _levelBalance;
+        private int _defaultBalance = 0;
 
-        if (amount <= zeroAmount || _currentMoney < amount)
+        public int Balance { get; private set; }
+
+        private void Awake()
         {
-            return false;
+            DontDestroyOnLoad(gameObject);
+            Balance = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
         }
 
-        _currentMoney -= amount;
-        SaveMoney();
-        ShowCurrent();
-        BalanceChanged?.Invoke();
-        return true;
-    }
+        private void OnEnable() => LocalSave.Restored += OnSaveRestored;
 
-    public void Initialize(int levelWinBonus, int levelCarBonus, WalletUI walletUI)
-    {
-        _levelCarBonus = levelCarBonus;
-        _levelWinBonus = levelWinBonus;
-        _walletUI = walletUI;
+        private void OnDisable() => LocalSave.Restored -= OnSaveRestored;
 
-        _currentMoney = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
-        _levelBalance = _defaultBalance;
-
-        ShowCurrent();
-        ShowLevelBalance();
-    }
-
-    public void ReceiveCarBonus()
-    {
-        AddToLevelBalance(_levelCarBonus);
-
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayCoinBonus();
-    }
-
-    public void ReceiveWinBonus()
-    {
-        AddToLevelBalance(_levelWinBonus);
-        AddToCurrent();
-        ShowCurrent();
-    }
-
-    private void AddToLevelBalance(int amount)
-    {
-        _levelBalance += amount;
-        ShowLevelBalance();
-    }
-
-    private void ShowLevelBalance()
-    {
-        if (_walletUI != null)
+        private void OnSaveRestored()
         {
-            _walletUI.ShowLevelBalance(_levelBalance);
+            Balance = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
+            ShowCurrent();
         }
-    }
 
-    private void ShowCurrent()
-    {
-        if (_walletUI != null)
+        public bool TrySpend(int amount)
         {
-            _walletUI.ShowAmount(_currentMoney);
-        }
-    }
+            const int zeroAmount = 0;
 
-    private void AddToCurrent()
-    {
-        if (_levelBalance > _defaultBalance)
-        {
-            _currentMoney += _levelBalance;
+            if (amount <= zeroAmount || Balance < amount)
+            {
+                return false;
+            }
+
+            Balance -= amount;
             SaveMoney();
-            _levelBalance = _defaultBalance;
-            BalanceChanged?.Invoke();
+            ShowCurrent();
+            return true;
         }
-    }
 
-    private void SaveMoney()
-    {
-        PlayerPrefs.SetInt(SaveKeys.Money, _currentMoney);
-        PlayerPrefs.Save();
-        CloudSave.Push();
+        public void Initialize(int levelWinBonus, int levelCarBonus, WalletUI walletUI)
+        {
+            _levelCarBonus = levelCarBonus;
+            _levelWinBonus = levelWinBonus;
+            _walletUI = walletUI;
+
+            Balance = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
+            _levelBalance = _defaultBalance;
+
+            ShowCurrent();
+            ShowLevelBalance();
+        }
+
+        public void ReceiveCarBonus()
+        {
+            AddToLevelBalance(_levelCarBonus);
+
+            GameAudio?.PlayCoinBonus();
+        }
+
+        public void ReceiveWinBonus()
+        {
+            AddToLevelBalance(_levelWinBonus);
+            AddToCurrent();
+            ShowCurrent();
+        }
+
+        private void AddToLevelBalance(int amount)
+        {
+            _levelBalance += amount;
+            ShowLevelBalance();
+        }
+
+        private void ShowLevelBalance()
+        {
+            if (_walletUI != null)
+            {
+                _walletUI.ShowLevelBalance(_levelBalance);
+            }
+        }
+
+        private void ShowCurrent()
+        {
+            if (_walletUI != null)
+            {
+                _walletUI.ShowAmount(Balance);
+            }
+        }
+
+        private void AddToCurrent()
+        {
+            if (_levelBalance > _defaultBalance)
+            {
+                Balance += _levelBalance;
+                SaveMoney();
+                _levelBalance = _defaultBalance;
+            }
+        }
+
+        private void SaveMoney()
+        {
+            PlayerPrefs.SetInt(SaveKeys.Money, Balance);
+            LocalSave.Save();
+        }
     }
 }

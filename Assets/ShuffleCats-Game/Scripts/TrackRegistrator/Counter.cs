@@ -1,33 +1,37 @@
 using UnityEngine;
+using ShuffleCats.UI.UIHandlers;
 
-public class Counter : MonoBehaviour
+namespace ShuffleCats.Tracks
 {
-    [SerializeField] private CounterUI _counterUI;
-
-    private int _startCount = 0;
-
-    public int CurrentCount { get; private set; }
-
-    public int MaxCount { get; private set; }
-
-    public void Initialize(int maxCount)
+    public class Counter : MonoBehaviour
     {
-        MaxCount = maxCount;
-        CurrentCount = _startCount;
-    }
+        [SerializeField] private CounterUI _counterUI;
 
-    public void Add()
-    {
-        CurrentCount++;
-    }
+        private int _startCount = 0;
 
-    public void Remove()
-    {
-        CurrentCount--;
-    }
+        public int CurrentCount { get; private set; }
 
-    public void ShowCurrent()
-    {
-        _counterUI.ShowCount(CurrentCount, MaxCount);
+        public int MaxCount { get; private set; }
+
+        public void Initialize(int maxCount)
+        {
+            MaxCount = maxCount;
+            CurrentCount = _startCount;
+        }
+
+        public void Add()
+        {
+            CurrentCount++;
+        }
+
+        public void Remove()
+        {
+            CurrentCount--;
+        }
+
+        public void ShowCurrent()
+        {
+            _counterUI.ShowCount(CurrentCount, MaxCount);
+        }
     }
 }

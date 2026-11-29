@@ -307,9 +307,6 @@ MonoBehaviour:
   _price: {fileID: 5164602987812288242}
   _status: {fileID: 3756419292845965470}
   _actionButton: {fileID: 2795158274289291687}
-  _lockedColor: {r: 0.87843144, g: 0.5411765, b: 0.37254903, a: 1}
-  _ownedColor: {r: 0.49411768, g: 0.69411767, b: 0.4156863, a: 1}
-  _equippedColor: {r: 1, g: 0.91372555, b: 0.5019608, a: 1}
 --- !u!1 &3446176170488923807
 GameObject:
   m_ObjectHideFlags: 0

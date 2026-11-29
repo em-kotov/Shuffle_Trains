@@ -3,201 +3,185 @@ using System.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Splines;
+using ShuffleCats.Car.Movement;
+using ShuffleCats.Parking;
+using ShuffleCats.Tracks;
 
-public class SplineCar : MonoBehaviour
+namespace ShuffleCats.Car.Splines
 {
-    private const float TrackEntrySpeedMultiplier = 1.5f;
-
-    private Mover _mover;
-    private Transform _carHead;
-    private TrackRegistrator _trackRegistrator;
-    private SplineContainer _track;
-    private SplineContainer _exitTrack;
-    private SplineOperator _splineOperator;
-    private Vector3 _currentPosition;
-    private Vector3 _enterPoint;
-
-    private bool _isMoving = false;
-    private float _interpolatedSplinePosition;
-    private float _speed;
-    private float _searchMin;
-    private float _searchMax;
-
-    public event Action TrackEntered;
-
-    public event Action TrackEntryStarted;
-
-    public bool IsOnExit { get; private set; }
-
-    public void Initialize(
-        Mover mover,
-        Transform carHead,
-        TrackSwitcher trackSwitcher,
-        SplineAnimate splineAnimate,
-        SplineContainer track,
-        float speed,
-        float searchMin,
-        float searchMax,
-        TrackRegistrator trackRegistrator,
-        SplineContainer exitTrack,
-        SplineOperator splineOperator,
-        ParkingRegistrator parkingRegistrator)
+    public class SplineCar : MonoBehaviour
     {
-        _mover = mover;
-        _carHead = carHead;
-        _trackRegistrator = trackRegistrator;
-        _track = track;
-        _exitTrack = exitTrack;
-        _splineOperator = splineOperator;
-        _speed = speed;
-        _searchMin = searchMin;
-        _searchMax = searchMax;
+        private const float TrackEntrySpeedMultiplier = 1.5f;
 
-        _splineOperator.Initialize(splineAnimate, parkingRegistrator);
-        IsOnExit = false;
-    }
+        private int _carsMask;
 
-    public void GoToTrack()
-    {
-        StartCoroutine(EnterTrackWithPause());
-    }
+        private Mover _mover;
+        private Transform _carHead;
+        private TrackRegistrator _trackRegistrator;
+        private SplineContainer _track;
+        private SplineContainer _exitTrack;
+        private SplineOperator _splineOperator;
+        private Vector3 _currentPosition;
+        private Vector3 _enterPoint;
+        private Vector3 _exitEndPosition;
 
-    public void Stop()
-    {
-        _splineOperator.Pause();
-    }
+        private float _interpolatedSplinePosition;
+        private float _speed;
+        private float _searchMin;
+        private float _searchMax;
 
-    public void Play()
-    {
-        _splineOperator.Play();
-    }
+        public event Action TrackEntered;
 
-    public bool IsReachedEnd()
-    {
-        const float normalizedSplineEnd = 1.0f;
-        const float endReachedDistance = 1f;
+        public event Action TrackEntryStarted;
 
-        SplineUtility.Evaluate(_exitTrack.Spline, normalizedSplineEnd, out float3 splineEndPos, out _, out _);
-        Vector3 endPosition = _exitTrack.transform.TransformPoint(splineEndPos);
-        return Vector3.Distance(_carHead.position, endPosition) <= endReachedDistance;
-    }
+        public bool HasEnteredTrack { get; private set; }
 
-    public void SwitchSplineToNearest()
-    {
-        StartCoroutine(SwitchSplineRoutine());
-    }
+        public bool IsOnExit { get; private set; }
 
-    public void Unregister()
-    {
-        _trackRegistrator.Unregister();
-    }
+        private void Awake() => _carsMask = LayerMask.GetMask("Cars");
 
-    private IEnumerator SwitchSplineRoutine()
-    {
-        Vector3 target = _splineOperator.PrepareSwitchToNearest(_exitTrack, _carHead.position, _speed, out float targetT);
-
-        _isMoving = true;
-        _mover.FinishedMoving -= OnMoverFinishedMove;
-        _mover.FinishedMoving += OnMoverFinishedMove;
-        _mover.MoveTo(target);
-
-        yield return new WaitUntil(() => _isMoving == false);
-
-        // Setting NormalizedTime updates the transform; do it only after reaching the exit spline.
-        _splineOperator.ApplyNormalizedTime(targetT);
-
-        IsOnExit = true;
-    }
-
-    private IEnumerator EnterTrackWithPause()
-    {
-        const float clearanceCheckIntervalSeconds = 0.1f;
-        const float entryApproachFraction = 0.1f;
-
-        _currentPosition = _carHead.position;
-        _enterPoint = _trackRegistrator.GetEntryPoint(
-            _currentPosition,
-            _searchMin,
-            _searchMax,
-            out _interpolatedSplinePosition);
-
-        WaitForSeconds clearanceWait = new WaitForSeconds(clearanceCheckIntervalSeconds);
-
-        while (IsEntryClear() == false)
+        public void Initialize(
+            Mover mover,
+            Transform carHead,
+            SplineAnimate splineAnimate,
+            SplineContainer track,
+            float speed,
+            float searchMin,
+            float searchMax,
+            TrackRegistrator trackRegistrator,
+            SplineContainer exitTrack,
+            SplineOperator splineOperator,
+            ParkingRegistrator parkingRegistrator)
         {
-            yield return clearanceWait;
+            _mover = mover;
+            _carHead = carHead;
+            _trackRegistrator = trackRegistrator;
+            _track = track;
+            _exitTrack = exitTrack;
+            _splineOperator = splineOperator;
+            _speed = speed;
+            _searchMin = searchMin;
+            _searchMax = searchMax;
+
+            _splineOperator.Initialize(splineAnimate, parkingRegistrator);
+            IsOnExit = false;
+            HasEnteredTrack = false;
+        }
+
+        public void GoToTrack()
+        {
+            StartCoroutine(EnterTrackWithPause());
+        }
+
+        public void Stop()
+        {
+            _splineOperator.Pause();
+        }
+
+        public void Play()
+        {
+            _splineOperator.Play();
+        }
+
+        public bool IsReachedEnd()
+        {
+            const float endReachedDistance = 1f;
+            return (_carHead.position - _exitEndPosition).sqrMagnitude <= endReachedDistance * endReachedDistance;
+        }
+
+        public void SwitchSplineToNearest()
+        {
+            StartCoroutine(SwitchSplineRoutine());
+        }
+
+        public void Unregister()
+        {
+            _trackRegistrator.Unregister();
+        }
+
+        private IEnumerator SwitchSplineRoutine()
+        {
+            Vector3 target = _splineOperator.PrepareSwitchToNearest(_exitTrack, _carHead.position, _speed,
+                out float targetT);
+
+            yield return _mover.MoveTo(target);
+
+            _splineOperator.ApplyNormalizedTime(targetT);
+
+            const float normalizedSplineEnd = 1f;
+            _exitEndPosition = _exitTrack.EvaluatePosition(normalizedSplineEnd);
+            IsOnExit = true;
+        }
+
+        private IEnumerator EnterTrackWithPause()
+        {
+            const float clearanceCheckIntervalSeconds = 0.1f;
+            const float entryApproachFraction = 0.1f;
+
+            _currentPosition = _carHead.position;
             _enterPoint = _trackRegistrator.GetEntryPoint(
                 _currentPosition,
                 _searchMin,
                 _searchMax,
                 out _interpolatedSplinePosition);
+
+            WaitForSeconds clearanceWait = new WaitForSeconds(clearanceCheckIntervalSeconds);
+
+            while (IsEntryClear() == false)
+            {
+                yield return clearanceWait;
+                _enterPoint = _trackRegistrator.GetEntryPoint(
+                    _currentPosition,
+                    _searchMin,
+                    _searchMax,
+                    out _interpolatedSplinePosition);
+            }
+
+            TrackEntryStarted?.Invoke();
+            Coroutine approach = _mover.MoveToPercent(_enterPoint, entryApproachFraction, TrackEntrySpeedMultiplier);
+            _carHead.LookAt(_enterPoint);
+            yield return approach;
+
+            Coroutine entry = _mover.MoveTo(_enterPoint, TrackEntrySpeedMultiplier);
+            _carHead.LookAt(_enterPoint);
+            yield return entry;
+
+            _splineOperator.EnableSplineAnimate(_track, _interpolatedSplinePosition, _speed);
+            HasEnteredTrack = true;
+            TrackEntered?.Invoke();
         }
 
-        _isMoving = true;
-        _mover.FinishedMoving -= OnMoverFinishedMove;
-        _mover.FinishedMoving += OnMoverFinishedMove;
-        TrackEntryStarted?.Invoke();
-        _mover.MoveToPercent(_enterPoint, entryApproachFraction, speedMultiplier: TrackEntrySpeedMultiplier);
-        _carHead.LookAt(_enterPoint);
+        private bool IsEntryClear()
+        {
+            const float minimumTangentSqrMagnitude = 0.0001f;
 
-        yield return new WaitUntil(() => _isMoving == false);
+            if (_carHead.TryGetComponent<BoxCollider>(out BoxCollider col) == false)
+                return true;
 
-        _isMoving = false;
+            SplineUtility.Evaluate(
+                _track.Spline,
+                _interpolatedSplinePosition,
+                out float3 _,
+                out float3 tangent3,
+                out float3 _);
+            Vector3 worldTangent = _track.transform.TransformDirection((Vector3)tangent3);
 
-        _isMoving = true;
-        _mover.FinishedMoving -= OnMoverFinishedMove;
-        _mover.FinishedMoving += OnMoverFinishedMove;
-        _mover.MoveTo(_enterPoint, speedMultiplier: TrackEntrySpeedMultiplier);
-        _carHead.LookAt(_enterPoint);
+            if (worldTangent.sqrMagnitude < minimumTangentSqrMagnitude)
+                return true;
 
-        yield return new WaitUntil(() => _isMoving == false);
+            worldTangent = worldTangent.normalized;
 
-        _trackRegistrator.Register(_carHead);
-        _splineOperator.EnableSplineAnimate(_track, _interpolatedSplinePosition, _speed);
-        TrackEntered?.Invoke();
-    }
+            float scale = _carHead.lossyScale.z;
+            float halfSize = col.size.z * 0.5f * scale;
+            float centerZ = col.center.z * scale;
+            float forwardExtent = centerZ + halfSize;
+            float backwardExtent = halfSize - centerZ;
+            const float safety = 0.3f;
 
-    private void OnMoverFinishedMove()
-    {
-        _isMoving = false;
-        _mover.FinishedMoving -= OnMoverFinishedMove;
-    }
+            if (Physics.Raycast(_enterPoint, worldTangent, forwardExtent + safety, _carsMask))
+                return false;
 
-    private bool IsEntryClear()
-    {
-        const float minimumTangentSqrMagnitude = 0.0001f;
-
-        if (_carHead.TryGetComponent<BoxCollider>(out BoxCollider col) == false)
-            return true;
-
-        SplineUtility.Evaluate(
-            _track.Spline,
-            _interpolatedSplinePosition,
-            out float3 _,
-            out float3 tangent3,
-            out float3 _);
-        Vector3 worldTangent = _track.transform.TransformDirection((Vector3)tangent3);
-
-        if (worldTangent.sqrMagnitude < minimumTangentSqrMagnitude)
-            return true;
-
-        worldTangent = worldTangent.normalized;
-
-        float scale = _carHead.lossyScale.z;
-        float halfSize = col.size.z * 0.5f * scale;
-        float centerZ = col.center.z * scale;
-        float forwardExtent = centerZ + halfSize;
-        float backwardExtent = halfSize - centerZ;
-        float safety = 0.3f;
-
-        int carsMask = LayerMask.GetMask("Cars");
-
-        if (Physics.Raycast(_enterPoint, worldTangent, forwardExtent + safety, carsMask))
-            return false;
-
-        if (Physics.Raycast(_enterPoint, -worldTangent, backwardExtent + safety, carsMask))
-            return false;
-
-        return true;
+            return !Physics.Raycast(_enterPoint, -worldTangent, backwardExtent + safety, _carsMask);
+        }
     }
 }

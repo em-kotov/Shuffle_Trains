@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 8303850244265058416}
   - component: {fileID: 6302506602362256760}
-  - component: {fileID: 5107889453940379881}
   m_Layer: 0
   m_Name: BackgroundSkin
   m_TagString: Untagged
@@ -85,17 +84,3 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5107889453940379881
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5752967951236026570}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9bbbed5a77422d74db93073c9bb52d7e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _catalog: {fileID: 11400000, guid: 9129e9f7be60dc6448825db5e30c28cb, type: 2}
-  _target: {fileID: 6302506602362256760}

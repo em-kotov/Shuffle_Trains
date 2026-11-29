@@ -1,36 +1,33 @@
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using ShuffleCats.Yandex;
 
-[RequireComponent(typeof(Collider))]
-public class ClickDetector : MonoBehaviour, IPointerDownHandler, IPointerClickHandler
+namespace ShuffleCats.Car.Input
 {
-    private PhysicsRaycaster _raycaster;
-
-    public event Action Pressed;
-
-    public event Action Clicked;
-
-    public bool InteractionAllowed { get; set; } = true;
-
-    public void Initialize(PhysicsRaycaster raycaster)
+    [RequireComponent(typeof(Collider))]
+    public class ClickDetector : MonoBehaviour, IPointerDownHandler, IPointerClickHandler
     {
-        _raycaster = raycaster;
-    }
+        public event Action Pressed;
 
-    public void OnPointerDown(PointerEventData eventData)
-    {
-        if (YandexSdk.IsPaused || InteractionAllowed == false)
-            return;
+        public event Action Clicked;
 
-        Pressed?.Invoke();
-    }
+        public bool InteractionAllowed { get; set; } = true;
 
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        if (YandexSdk.IsPaused || InteractionAllowed == false)
-            return;
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (YandexSdk.IsPaused || InteractionAllowed == false)
+                return;
 
-        Clicked?.Invoke();
+            Pressed?.Invoke();
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (YandexSdk.IsPaused || InteractionAllowed == false)
+                return;
+
+            Clicked?.Invoke();
+        }
     }
 }

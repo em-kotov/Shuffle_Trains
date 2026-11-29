@@ -1,565 +1,351 @@
 using System.Collections.Generic;
 using UnityEngine;
+using ShuffleCats.Car.Subscribers;
+using ShuffleCats.GameManagers;
+using ShuffleCats.LevelManagers.Hint;
+using ShuffleCats.LevelManagers.WinDetection;
+using ShuffleCats.Parking;
+using ShuffleCats.Sorting;
+using ShuffleCats.Stations;
+using ShuffleCats.Tracks;
+using ShuffleCats.UI.UIHandlers;
+using ShuffleCats.Yandex;
 
-[DefaultExecutionOrder(240)]
-public sealed class TutorialController : MonoBehaviour
+namespace ShuffleCats.LevelManagers.Tutorial
 {
-    private const int LevelTwoSteps = 9;
-    private static bool _resumePractice;
-    private readonly Dictionary<ClickDetector, bool> _inputBefore = new();
-    private IReadOnlyList<Subscriber> _cats;
-    private CatHintController _hints;
-    private TutorialOverlay _overlay;
-    private TrackRegistrator _track;
-    private SorterRegistrator _sorter;
-
-    private ParkingRegistrator _parking;
-    private AutoLoose _autoLoose;
-    private OptionsUI _optionsUI;
-    private Station[] _stations;
-    private UIPanel[] _panels;
-    private RectTransform _capacity;
-    private SpriteRenderer[] _baskets;
-    private Subscriber _target;
-    private int _level;
-    private int _completed;
-    private float _retryAt;
-    private bool _running;
-    private bool _shown;
-
-    public enum Stage
+    [DefaultExecutionOrder(240)]
+    public sealed class TutorialController : MonoBehaviour
     {
-        FirstCat,
-        Baskets,
-        LastCat,
-        Capacity,
-        DemoFirst,
-        DemoSecond,
-        WaitingForDeadlock,
-        FullTrack,
-        Blocked,
-        OpenSettings,
-        Restart,
-        PracticeFirst,
-        PracticeBlue,
-        PracticeLast,
-        Hint,
-        Finished,
-    }
+        private const float RetryDelaySeconds = 0.2f;
 
-    public Subscriber Target => _target;
+        private static bool _resumePractice;
+        private TutorialInteraction _interaction;
+        private IReadOnlyList<Subscriber> _cats;
+        private CatHintController _hints;
+        private TutorialOverlay _overlay;
+        private TrackRegistrator _track;
+        private SorterRegistrator _sorter;
 
-    public int CompletedSteps => _completed;
+        private ParkingRegistrator _parking;
+        private LossDetector _autoLoose;
+        private IReadOnlyList<Station> _stations;
+        private SpriteRenderer[] _baskets;
+        private int _level;
+        private float _retryAt;
+        private bool _shown;
 
-    public bool IsRunning => _running;
-
-    public bool IsReadingBaskets => CurrentStage == Stage.Baskets;
-
-    public Stage CurrentStage { get; private set; }
-
-    private int TotalSteps
-    {
-        get
+        public enum Stage
         {
-            if (_level == 1)
-            {
-                return 3;
-            }
-            else if (_level == 2)
-            {
-                return LevelTwoSteps;
-            }
-            else
-            {
-                return 1;
-            }
-        }
-    }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetSession() => _resumePractice = false;
-
-    private void Update()
-    {
-        const float retryDelaySeconds = 0.2f;
-        const int restartPromptStep = 6;
-        const int capacityLessonStep = 3;
-        const int basketLessonStep = 2;
-        const int wrongOrderStep = 7;
-        const int hintPromptStep = 8;
-        const int completionStep = 9;
-
-        if (_running == false)
-            return;
-
-        bool visible = GameplayVisible();
-        _overlay.gameObject.SetActive(visible && _shown);
-        Subscriber allowedTarget;
-
-        if (visible)
-        {
-            allowedTarget = _target;
-        }
-        else
-        {
-            allowedTarget = null;
+            FirstCat,
+            Baskets,
+            LastCat,
+            Capacity,
+            DemoFirst,
+            DemoSecond,
+            WaitingForDeadlock,
+            FullTrack,
+            Blocked,
+            OpenSettings,
+            Restart,
+            PracticeFirst,
+            PracticeBlue,
+            PracticeLast,
+            Hint,
+            Finished,
         }
 
-        SetAllowedTarget(allowedTarget);
+        public Subscriber Target => _interaction?.Target;
 
-        if (visible == false || _target != null || Time.unscaledTime < _retryAt)
-            return;
+        public int CompletedSteps { get; private set; }
 
-        _retryAt = Time.unscaledTime + retryDelaySeconds;
+        public bool IsRunning { get; private set; }
 
-        if (CurrentStage == Stage.Hint)
+        public bool IsReadingBaskets => CurrentStage == Stage.Baskets;
+
+        public Stage CurrentStage { get; private set; }
+
+        private int TotalSteps => TutorialLesson.GetTotalSteps(_level, _track.MaxCount);
+
+        private TutorialLesson CurrentLesson => TutorialLesson.GetForStage(CurrentStage, HintSettings.Enabled);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession() => _resumePractice = false;
+
+        private void Update()
         {
-            if (_shown == false)
+            if (IsRunning == false)
+                return;
+
+            bool visible = _interaction.IsGameplayVisible(CurrentStage);
+            _overlay.gameObject.SetActive(visible && _shown);
+            _interaction.AllowOnly(visible ? Target : null);
+
+            if (visible == false || Target != null || Time.unscaledTime < _retryAt)
+                return;
+
+            _retryAt = Time.unscaledTime + RetryDelaySeconds;
+
+            switch (CurrentStage)
             {
-                _shown = true;
-                _overlay.gameObject.SetActive(true);
+                case Stage.Hint:
+                    if (_shown)
+                        return;
 
-                if (HintSettings.Enabled)
-                {
-                    _overlay.ShowButton(_hints.HintButton, "Need a hint?", "Tap the light bulb to highlight a cat you can send next. Use it whenever you need help.", 1, TotalSteps);
-                }
-                else
-                {
-                    _overlay.ShowLesson(
-                        "Need a hint?",
-                        "The light bulb highlights a cat you can send next. Hints are off; you can turn them on in Settings.",
-                        1,
-                        TotalSteps,
-                        _hints.HintButton.transform as RectTransform);
-                }
-            }
+                    _shown = true;
+                    _overlay.gameObject.SetActive(true);
 
-            return;
-        }
+                    if (HintSettings.Enabled)
+                    {
+                        _overlay.ShowButton(_hints.HintButton, CurrentLesson, TotalSteps);
+                    }
+                    else
+                    {
+                        ShowLesson(_hints.HintButton.transform as RectTransform);
+                    }
 
-        if (CurrentStage == Stage.OpenSettings)
-        {
-            if (_optionsUI.IsVisible)
-            {
-                CurrentStage = Stage.Restart;
-                _overlay.ShowButton(_optionsUI.RestartButton, "Restart this level", "Tap Restart. Then we'll try an order that frees the track.", restartPromptStep, LevelTwoSteps);
-            }
+                    return;
+                case Stage.OpenSettings:
+                    if (_interaction.Options.IsVisible)
+                    {
+                        CurrentStage = Stage.Restart;
+                        _overlay.ShowButton(_interaction.Options.RestartButton, CurrentLesson, TotalSteps);
+                    }
 
-            return;
-        }
+                    return;
+                case Stage.Capacity:
+                    if (_shown == false)
+                        ShowLesson(_interaction.CapacityIndicator);
 
-        if (CurrentStage == Stage.Capacity)
-        {
-            if (_shown == false)
-                ShowLesson("Read the track counter", "0/2 means no cats on the track, out of 2 allowed. The number on the right is the limit.", 1, _capacity);
+                    return;
+                case Stage.WaitingForDeadlock:
+                    if (_track.CurrentCount == _track.MaxCount && _sorter.IsTrackDeadlocked(_track.CurrentCount))
+                    {
+                        CurrentStage = Stage.FullTrack;
+                        YandexSdk.SetTutorialOpen(true);
+                        ShowLesson(_interaction.CapacityIndicator);
+                    }
 
-            return;
-        }
-
-        if (CurrentStage == Stage.WaitingForDeadlock)
-        {
-            if (_track.CurrentCount == _track.MaxCount && _sorter.IsTrackDeadlocked(_track.CurrentCount))
-            {
-                CurrentStage = Stage.FullTrack;
-                YandexSdk.SetTutorialOpen(true);
-                ShowLesson("The track is full", "2/2: both places are occupied. Another cat can enter only after a cat on the track collects all its yarn and leaves.", capacityLessonStep, _capacity);
+                    return;
+                case Stage.Baskets:
+                case Stage.FullTrack:
+                case Stage.Blocked:
+                case Stage.Restart:
+                    return;
             }
 
-            return;
+            bool demo = CurrentStage == Stage.DemoFirst || CurrentStage == Stage.DemoSecond;
+
+            Subscriber next = demo
+                ? TutorialCatSelector.FindDemoCat(_cats, _track, _parking)
+                : _hints.SuggestTutorialCat();
+
+            if (next == null || next.Clicks == null)
+                return;
+
+            _interaction.SetTarget(next);
+            _interaction.AllowOnly(Target);
+            _shown = true;
+            _overlay.gameObject.SetActive(true);
+            _overlay.ShowTarget(Target, CurrentLesson, TotalSteps);
         }
 
-        if (CurrentStage == Stage.Baskets || CurrentStage == Stage.FullTrack || CurrentStage == Stage.Blocked || CurrentStage == Stage.Restart)
-            return;
+        private void OnDisable() => Finish();
 
-        bool demo;
-
-        if (CurrentStage == Stage.DemoFirst || CurrentStage == Stage.DemoSecond)
+        public void Initialize(
+            int level,
+            IReadOnlyList<Subscriber> cats,
+            CatHintController hints,
+            TrackRegistrator track,
+            SorterRegistrator sorter,
+            ParkingRegistrator parking,
+            LossDetector autoLoose,
+            IReadOnlyList<Station> stations,
+            Canvas canvas,
+            OptionsUI options,
+            UIPanel[] panels)
         {
-            demo = true;
-        }
-        else
-        {
-            demo = false;
-        }
+            if (!TutorialLesson.IsTutorialLevel(level) || cats == null || cats.Count == 0
+                || hints == null || canvas == null || stations == null)
+                return;
 
-        Subscriber next;
+            _level = level;
+            _cats = cats;
+            _hints = hints;
+            _track = track;
+            _sorter = sorter;
+            _parking = parking;
+            _autoLoose = autoLoose;
+            _stations = stations;
+            if (_track == null || _sorter == null || _parking == null ||
+                !TutorialInteraction.TryCreate(canvas, options, panels, cats, OnTargetClicked, out _interaction))
+                return;
 
-        if (demo)
-        {
-            next = FindDemoCat();
-        }
-        else
-        {
-            next = _hints.SuggestTutorialCat();
-        }
+            var baskets = new List<SpriteRenderer>();
 
-        if (next == null)
-            return;
+            foreach (Station station in _stations)
+            {
+                if (station != null && station.ThemeTarget != null)
+                    baskets.Add(station.ThemeTarget);
+            }
 
-        _target = next;
-        _target.Clicks.Clicked += OnTargetClicked;
-        SetAllowedTarget(_target);
-        string title, body;
-        int step;
-        switch (CurrentStage)
-        {
-            case Stage.FirstCat:
-                title = "Match the yarn!";
-                body = "Each cat needs yarn of its own color. Tap this cat: the path in front of it is clear.";
-                step = 1;
-                break;
-            case Stage.LastCat:
-                title = "Help the other cat";
-                body = "Now send this cat to collect its own color. Clear every cat to finish the level.";
-                step = capacityLessonStep;
-                break;
-            case Stage.DemoFirst:
-                title = "Let's try an example";
-                body = "Send this green cat. We'll try filling both places with green cats to see what happens.";
-                step = basketLessonStep;
-                break;
-            case Stage.DemoSecond:
-                title = "Fill the second place";
-                body = "Send the other green cat too. Both track places will be occupied, leaving the blue cat here.";
-                step = basketLessonStep;
-                break;
-            case Stage.PracticeFirst:
-                title = "Try a different order";
-                body = "Start with this green cat. This time, keep the second track place for the blue cat.";
-                step = wrongOrderStep;
-                break;
-            case Stage.PracticeBlue:
-                title = "Now send the blue cat";
-                body = "The green cat needs green yarn to leave the track. Send the blue cat carrying that yarn.";
-                step = hintPromptStep;
-                break;
-            default:
-                title = "Send the last cat!";
-                body = "A track space is free! Tap the last cat. Clear every cat to complete the level.";
-                step = completionStep;
-                break;
-        }
+            _baskets = baskets.ToArray();
 
-        _shown = true;
-        _overlay.gameObject.SetActive(true);
-        _overlay.ShowTarget(_target, title, body, step, TotalSteps);
-    }
+            _overlay = TutorialOverlay.Create(canvas);
+            _overlay.InteractionAllowed = () => IsRunning && _interaction.IsGameplayVisible(CurrentStage);
+            _overlay.SkipRequested += OnSkipRequested;
+            _overlay.ContinueRequested += OnContinueRequested;
+            _overlay.TargetButtonClicking += OnTargetButtonClicking;
+            IsRunning = true;
+            _hints.TutorialActive = true;
 
-    private void OnDisable() => Finish();
+            CurrentStage = level switch
+            {
+                TutorialLesson.HintsLevel => Stage.Hint,
+                TutorialLesson.MatchingLevel => Stage.FirstCat,
+                _ when _resumePractice && TutorialLesson.CanDemonstrateDeadlock(track.MaxCount) => Stage.PracticeFirst,
+                _ => Stage.Capacity,
+            };
 
-    public void Initialize(int level, IReadOnlyList<Subscriber> cats, CatHintController hints, Canvas canvas)
-    {
-        const int firstTutorialLevel = 1;
-        const int lastTutorialLevel = 3;
-        const int hintTutorialLevel = 3;
+            _resumePractice = false;
 
-        if (level < firstTutorialLevel || level > lastTutorialLevel || cats == null || cats.Count == 0 || hints == null || canvas == null)
-            return;
+            if (_autoLoose != null)
+                _autoLoose.TutorialOwnsDeadlock = true;
 
-        _level = level;
-        _cats = cats;
-        _hints = hints;
-        _panels = FindObjectsOfType<UIPanel>(true);
-        _track = FindObjectOfType<TrackRegistrator>();
-        _sorter = FindObjectOfType<SorterRegistrator>();
-        _parking = FindObjectOfType<ParkingRegistrator>();
-        _autoLoose = FindObjectOfType<AutoLoose>();
-        _optionsUI = FindObjectOfType<OptionsUI>();
-        _stations = FindObjectsOfType<Station>();
-        _capacity = canvas.GetComponent<ResponsiveGameUI>().SafeRoot.Find("CatsCounterPanel/Counter/BgIconPrimary") as RectTransform;
-        var baskets = new List<SpriteRenderer>();
-
-        foreach (Station station in _stations)
-        {
-            if (station.ThemeTarget != null)
-                baskets.Add(station.ThemeTarget);
-        }
-
-        _baskets = baskets.ToArray();
-
-        foreach (Subscriber cat in cats)
-        {
-            if (cat != null && cat.Clicks != null)
-                _inputBefore[cat.Clicks] = cat.Clicks.InteractionAllowed;
-        }
-
-        _overlay = TutorialOverlay.Create(canvas);
-        _overlay.InteractionAllowed = () => _running && GameplayVisible();
-        _overlay.SkipRequested += Finish;
-        _overlay.ContinueRequested += ContinueLesson;
-        _overlay.BeforeTargetButtonClick += BeforeTargetButtonClick;
-        _running = true;
-        _hints.TutorialActive = true;
-
-        if (level == hintTutorialLevel)
-        {
-            CurrentStage = Stage.Hint;
-        }
-        else if (level == 1)
-        {
-            CurrentStage = Stage.FirstCat;
-        }
-        else if (_resumePractice)
-        {
-            CurrentStage = Stage.PracticeFirst;
-        }
-        else
-        {
-            CurrentStage = Stage.Capacity;
-        }
-
-        _resumePractice = false;
-
-        if (_autoLoose != null)
-            _autoLoose.TutorialOwnsDeadlock = true;
-
-        SetAllowedTarget(null);
-        _overlay.gameObject.SetActive(false);
-    }
-
-    public void Finish()
-    {
-        if (_running == false)
-            return;
-
-        _running = false;
-        YandexSdk.SetTutorialOpen(false);
-        CurrentStage = Stage.Finished;
-
-        if (_target != null)
-            _target.Clicks.Clicked -= OnTargetClicked;
-
-        _target = null;
-
-        foreach (var pair in _inputBefore)
-        {
-            if (pair.Key != null)
-                pair.Key.InteractionAllowed = pair.Value;
-        }
-
-        if (_hints != null)
-            _hints.TutorialActive = false;
-
-        if (_autoLoose != null)
-            _autoLoose.TutorialOwnsDeadlock = false;
-
-        if (_overlay != null)
-        {
-            _overlay.SkipRequested -= Finish;
-            _overlay.ContinueRequested -= ContinueLesson;
-            _overlay.BeforeTargetButtonClick -= BeforeTargetButtonClick;
+            _interaction.AllowOnly(null);
             _overlay.gameObject.SetActive(false);
-            Destroy(_overlay.gameObject);
-        }
-    }
-
-    private bool GameplayVisible()
-    {
-        bool guidingSettings;
-
-        if ((CurrentStage == Stage.OpenSettings || CurrentStage == Stage.Restart) && _optionsUI.IsVisible)
-        {
-            guidingSettings = true;
-        }
-        else
-        {
-            guidingSettings = false;
         }
 
-        bool readingExample;
+        private void OnSkipRequested() => Finish();
 
-        if ((CurrentStage == Stage.FullTrack || CurrentStage == Stage.Blocked) && YandexSdk.IsOnlyTutorialPaused)
+        public void Finish()
         {
-            readingExample = true;
-        }
-        else
-        {
-            readingExample = false;
-        }
-
-        if ((YandexSdk.IsPaused || Time.timeScale <= 0) && readingExample == false && (guidingSettings && YandexSdk.IsOnlyOptionsPaused) == false)
-            return false;
-
-        foreach (UIPanel panel in _panels)
-        {
-            if (panel != null && panel.BlocksGameplay && (guidingSettings && panel == _optionsUI) == false)
-                return false;
-        }
-
-        return true;
-    }
-
-    private Subscriber FindParked(CatColor color)
-    {
-        foreach (Subscriber cat in _cats)
-        {
-            if (cat != null && cat.gameObject.activeInHierarchy && cat.Color == color && cat.Parking.isActiveAndEnabled && cat.Parking.IsAtBorderCell == false)
-                return cat;
-        }
-
-        return null;
-    }
-
-    private Subscriber FindDemoCat()
-    {
-        if (_track.IsCountAllows() == false || _parking.HasMovingCars)
-            return null;
-
-        foreach (Subscriber cat in _cats)
-        {
-            if (cat != null && (cat.Sorter.IsSorting || (cat.Parking.enabled && cat.Parking.IsAtBorderCell)))
-                return null;
-        }
-
-        foreach (Subscriber cat in _cats)
-        {
-            if (cat != null && cat.Color == CatColor.Green && cat.Parking.isActiveAndEnabled && cat.Parking.IsAtBorderCell == false && cat.Parking.GetBlockingCars().Count == 0)
-                return cat;
-        }
-
-        return null;
-    }
-
-    private void OnTargetClicked()
-    {
-        const int basketLessonStep = 2;
-        const float retryDelaySeconds = 0.2f;
-
-        if (_running == false || _target == null || GameplayVisible() == false)
-            return;
-
-        if (_target.Parking.IsAtBorderCell == false && _target.Parking.isActiveAndEnabled)
-            return;
-
-        _target.Clicks.Clicked -= OnTargetClicked;
-        _target = null;
-        _completed++;
-        SetAllowedTarget(null);
-        _overlay.ClearTarget();
-        switch (CurrentStage)
-        {
-            case Stage.FirstCat:
-                CurrentStage = Stage.Baskets;
-                ShowLesson("These are the baskets", "Here, cats leave other colors and collect their own. A cat leaves the track once all its yarn matches.", basketLessonStep, null, _baskets);
-                break;
-            case Stage.DemoFirst:
-                CurrentStage = Stage.DemoSecond;
-                break;
-            case Stage.DemoSecond:
-                CurrentStage = Stage.WaitingForDeadlock;
-
-                // Changing the footer before tip 3 is ready would briefly move tip 2.
-                break;
-            case Stage.PracticeFirst:
-                CurrentStage = Stage.PracticeBlue;
-                break;
-            case Stage.PracticeBlue:
-                CurrentStage = Stage.PracticeLast;
-                break;
-            default:
-                Finish();
-                break;
-        }
-
-        _retryAt = Time.unscaledTime + retryDelaySeconds;
-    }
-
-    private void ShowLesson(string title, string body, int step, RectTransform ui = null, SpriteRenderer[] sprites = null, SpriteRenderer[][] groups = null)
-    {
-        _shown = true;
-        _overlay.gameObject.SetActive(true);
-        _overlay.ShowLesson(title, body, step, TotalSteps, ui, sprites, groups);
-    }
-
-    private void ContinueLesson()
-    {
-        const int restartLessonStep = 4;
-        const int settingsPromptStep = 5;
-
-        if (_running == false || GameplayVisible() == false)
-            return;
-
-        switch (CurrentStage)
-        {
-            case Stage.Hint:
-                Finish();
+            if (IsRunning == false)
                 return;
-            case Stage.Capacity:
-                CurrentStage = Stage.DemoFirst;
-                break;
-            case Stage.Baskets:
-                CurrentStage = Stage.LastCat;
-                break;
-            case Stage.FullTrack:
-                CurrentStage = Stage.Blocked;
-                var cats = new List<SpriteRenderer>();
-                var blue = FindParked(CatColor.Blue);
 
-                if (blue != null)
-                    cats.Add(blue.CatSprite);
+            IsRunning = false;
+            YandexSdk.SetTutorialOpen(false);
+            CurrentStage = Stage.Finished;
 
-                foreach (Subscriber cat in _cats)
-                {
-                    if (cat != null && cat.Color == CatColor.Green && cat.IsOnTrack)
-                        cats.Add(cat.CatSprite);
-                }
+            _interaction.RestoreInput();
 
-                var stations = new List<SpriteRenderer[]>();
+            if (_hints != null)
+                _hints.TutorialActive = false;
 
-                foreach (Station station in _stations)
-                {
-                    if (station.HavePassengers(out _, out _))
-                        stations.Add(station.GetComponentsInChildren<SpriteRenderer>());
-                }
+            if (_autoLoose != null)
+                _autoLoose.TutorialOwnsDeadlock = false;
 
-                ShowLesson(
-                    "Now the track is stuck",
-                    "The green cats need green yarn, but the basket holds blue yarn. Their yarn is on the blue cat, which cannot enter the full track. Let's restart.",
-                    restartLessonStep,
-                    null,
-                    cats.ToArray(),
-                    stations.ToArray());
-                return;
-            case Stage.Blocked:
-                CurrentStage = Stage.OpenSettings;
-                YandexSdk.SetTutorialOpen(false);
-                _overlay.ShowButton(_optionsUI.OpenButton, "Open Settings", "Tap the gear. The Restart button is inside Settings.", settingsPromptStep, LevelTwoSteps);
-                return;
-            default:
-                return;
-        }
-
-        _overlay.ShowPending("Waiting for track space...");
-        _retryAt = 0;
-    }
-
-    private void BeforeTargetButtonClick()
-    {
-        if (_running == false || GameplayVisible() == false)
-            return;
-
-        if (CurrentStage == Stage.Restart)
-            _resumePractice = true;
-
-        // Release suppression before forwarding the click, or the real hint request is rejected.
-        else if (CurrentStage == Stage.Hint)
-            Finish();
-    }
-
-    private void SetAllowedTarget(Subscriber target)
-    {
-        foreach (var pair in _inputBefore)
-        {
-            if (pair.Key != null)
+            if (_overlay != null)
             {
-                if (pair.Value && target != null && pair.Key == target.Clicks)
-                {
-                    pair.Key.InteractionAllowed = true;
-                }
-                else
-                {
-                    pair.Key.InteractionAllowed = false;
-                }
+                _overlay.SkipRequested -= OnSkipRequested;
+                _overlay.ContinueRequested -= OnContinueRequested;
+                _overlay.TargetButtonClicking -= OnTargetButtonClicking;
+                _overlay.gameObject.SetActive(false);
+                Destroy(_overlay.gameObject);
+            }
+        }
+
+        private void OnTargetClicked()
+        {
+            if (IsRunning == false || Target == null || _interaction.IsGameplayVisible(CurrentStage) == false)
+                return;
+
+            if (Target.Parking.IsAtBorderCell == false && Target.Parking.isActiveAndEnabled)
+                return;
+
+            _interaction.SetTarget(null);
+            CompletedSteps++;
+            _interaction.AllowOnly(null);
+            _overlay.ClearTarget();
+            switch (CurrentStage)
+            {
+                case Stage.FirstCat:
+                    CurrentStage = Stage.Baskets;
+                    ShowLesson(sprites: _baskets);
+                    break;
+                case Stage.DemoFirst:
+                    CurrentStage = Stage.DemoSecond;
+                    break;
+                case Stage.DemoSecond:
+                    CurrentStage = Stage.WaitingForDeadlock;
+
+                    // Changing the footer before tip 3 is ready would briefly move tip 2.
+                    break;
+                case Stage.PracticeFirst:
+                    CurrentStage = Stage.PracticeBlue;
+                    break;
+                case Stage.PracticeBlue:
+                    CurrentStage = Stage.PracticeLast;
+                    break;
+                default:
+                    Finish();
+                    break;
+            }
+
+            _retryAt = Time.unscaledTime + RetryDelaySeconds;
+        }
+
+        private void ShowLesson(RectTransform focus = null, SpriteRenderer[] sprites = null)
+        {
+            _shown = true;
+            _overlay.gameObject.SetActive(true);
+            _overlay.ShowLesson(CurrentLesson, TotalSteps, focus, sprites, capacity: _track.MaxCount);
+        }
+
+        private void OnContinueRequested()
+        {
+            if (IsRunning == false || _interaction.IsGameplayVisible(CurrentStage) == false)
+                return;
+
+            switch (CurrentStage)
+            {
+                case Stage.Hint:
+                    Finish();
+                    return;
+                case Stage.Capacity:
+                    if (!TutorialLesson.CanDemonstrateDeadlock(_track.MaxCount))
+                    {
+                        Finish();
+                        return;
+                    }
+
+                    CurrentStage = Stage.DemoFirst;
+                    break;
+                case Stage.Baskets:
+                    CurrentStage = Stage.LastCat;
+                    break;
+                case Stage.FullTrack:
+                    CurrentStage = Stage.Blocked;
+                    _shown = true;
+                    _overlay.gameObject.SetActive(true);
+                    Subscriber blue = TutorialCatSelector.FindParked(_cats, CatColor.Blue);
+                    _overlay.ShowDeadlockLesson(blue, _cats, _stations, CurrentLesson, TotalSteps);
+                    return;
+                case Stage.Blocked:
+                    CurrentStage = Stage.OpenSettings;
+                    YandexSdk.SetTutorialOpen(false);
+                    _overlay.ShowButton(_interaction.Options.OpenButton, CurrentLesson, TotalSteps);
+                    return;
+                default:
+                    return;
+            }
+
+            _overlay.ShowPending("Waiting for track space...");
+            _retryAt = 0;
+        }
+
+        private void OnTargetButtonClicking()
+        {
+            if (IsRunning == false || _interaction.IsGameplayVisible(CurrentStage) == false)
+                return;
+
+            switch (CurrentStage)
+            {
+                case Stage.Restart:
+                    _resumePractice = true;
+                    break;
+                case Stage.Hint:
+                    Finish();
+                    break;
             }
         }
     }

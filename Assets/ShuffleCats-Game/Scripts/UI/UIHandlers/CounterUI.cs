@@ -1,30 +1,33 @@
 using TMPro;
 using UnityEngine;
 
-public class CounterUI : UIPanel
+namespace ShuffleCats.UI.UIHandlers
 {
-    [SerializeField] private TextMeshProUGUI _currentCarsText;
-    [SerializeField] private TextMeshProUGUI _maxCarsText;
-
-    public override bool BlocksGameplay => false;
-
-    public void ShowCount(int current, int max)
+    public class CounterUI : UIPanel
     {
-        _currentCarsText.text = current.ToString();
-        _maxCarsText.text = $"/{max}";
+        [SerializeField] private TextMeshProUGUI _currentCarsText;
+        [SerializeField] private TextMeshProUGUI _maxCarsText;
 
-        float currentWidth = _currentCarsText.preferredWidth;
-        float maxWidth = _maxCarsText.preferredWidth;
-        float left = -(currentWidth + maxWidth) * 0.5f;
-        PositionCount(_currentCarsText.rectTransform, left, currentWidth);
-        PositionCount(_maxCarsText.rectTransform, left + currentWidth, maxWidth);
-    }
+        public override bool BlocksGameplay => false;
 
-    private static void PositionCount(RectTransform rect, float left, float width)
-    {
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0f, 0.5f);
-        rect.anchoredPosition = new Vector2(left, 0f);
-        rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
+        public void ShowCount(int current, int max)
+        {
+            _currentCarsText.text = current.ToString();
+            _maxCarsText.text = $"/{max}";
+
+            float currentWidth = _currentCarsText.preferredWidth;
+            float maxWidth = _maxCarsText.preferredWidth;
+            float left = -(currentWidth + maxWidth) * 0.5f;
+            PositionCount(_currentCarsText.rectTransform, left, currentWidth);
+            PositionCount(_maxCarsText.rectTransform, left + currentWidth, maxWidth);
+        }
+
+        private static void PositionCount(RectTransform rect, float left, float width)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(left, 0f);
+            rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
+        }
     }
 }

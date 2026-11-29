@@ -1,35 +1,41 @@
 using UnityEngine;
 using UnityEngine.Splines;
 
-public class TrackEditHelper : MonoBehaviour
+namespace ShuffleCats.Tracks
 {
-    [Tooltip("Change to match gizmo cube (1 segment) with car wagon (for finding car length)")]
-    [SerializeField] private float _segmentsCount = 53f;
-    [SerializeField] private SplineContainer _track;
-
-    private float _segmentLength;
-    private float _carLength = 0f;
-    private float _trackLength;
-    private Vector3 _size;
-    private Color _color = Color.blue;
-
-    private void OnDrawGizmos()
+    public class TrackEditHelper : MonoBehaviour
     {
-        Gizmos.color = _color;
+        [Tooltip("Change to match gizmo cube (1 segment) with car wagon (for finding car length)")]
+        [SerializeField] private float _segmentsCount = 53f;
+        [SerializeField] private SplineContainer _track;
 
-        _trackLength = _track.Spline.GetLength();
-        FindCarLength();
-        Gizmos.DrawWireCube(transform.position, _size);
-    }
+        private float _segmentLength;
+        private float _carLength = 0f;
+        private float _trackLength;
+        private Vector3 _size;
+        private Color _color = Color.blue;
 
-    private void FindCarLength()
-    {
-        _segmentLength = _trackLength / _segmentsCount;
-
-        if (_carLength != _segmentLength)
+        private void OnDrawGizmos()
         {
-            _carLength = _segmentLength;
-            _size = new(_carLength, _carLength, _carLength);
+            if (_track == null)
+                return;
+
+            Gizmos.color = _color;
+
+            _trackLength = _track.Spline.GetLength();
+            FindCarLength();
+            Gizmos.DrawWireCube(transform.position, _size);
+        }
+
+        private void FindCarLength()
+        {
+            _segmentLength = _trackLength / _segmentsCount;
+
+            if (_carLength != _segmentLength)
+            {
+                _carLength = _segmentLength;
+                _size = new (_carLength, _carLength, _carLength);
+            }
         }
     }
 }

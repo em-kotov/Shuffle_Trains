@@ -1,264 +1,242 @@
 using System.Collections.Generic;
 using System.Text;
 
-public sealed class CatHintPlanner
+namespace ShuffleCats.LevelManagers.Hint
 {
-    private readonly Cat[] _cats;
-    private readonly int _capacity;
-    private readonly HashSet<string> _failed = new HashSet<string>();
-    private int _budget;
-
-    public CatHintPlanner(Cat[] cats, int capacity)
+    public sealed class CatHintPlanner
     {
-        _cats = cats;
-        _capacity = capacity;
-    }
+        private readonly HintCat[] Cats;
+        private readonly int TrackCapacity;
+        private readonly HashSet<string> Failed = new HashSet<string>();
+        private int _budget;
 
-    public int FindNext(ulong parked, int[] activeOrder, StationState[] stations, int nodeBudget = 6000)
-    {
-        const int maximumSupportedCats = 63;
+        public CatHintPlanner(HintCat[] cats, int capacity)
+        {
+            Cats = cats;
+            TrackCapacity = capacity;
+        }
 
-        if (_cats.Length > maximumSupportedCats || _capacity <= 0 || parked == 0)
+        public int FindNext(ulong parked, int[] activeOrder, StationState[] stations, int nodeBudget = 6000)
+        {
+            const int maximumSupportedCats = 63;
+
+            if (Cats.Length > maximumSupportedCats || TrackCapacity <= 0 || parked == 0)
+                return -1;
+
+            Failed.Clear();
+            _budget = nodeBudget;
+            var state = new HintState { Parked = parked, Stations = (StationState[])stations.Clone() };
+
+            foreach (int index in activeOrder)
+                state.Active.Add(CreateRider(index));
+
+            Settle(state);
+
+            if (state.Active.Count >= TrackCapacity)
+                return -1;
+
+            foreach (int index in GetLaunchChoices(state))
+            {
+                HintState next = Launch(state, index);
+
+                if (CanFinish(next))
+                    return index;
+            }
+
             return -1;
-
-        _failed.Clear();
-        _budget = nodeBudget;
-        var state = new State { Parked = parked, Stations = (StationState[])stations.Clone() };
-
-        foreach (int index in activeOrder)
-            state.Active.Add(CreateRider(index));
-
-        Settle(state);
-
-        if (state.Active.Count >= _capacity)
-            return -1;
-
-        foreach (int index in Choices(state))
-        {
-            State next = Launch(state, index);
-
-            if (CanFinish(next))
-                return index;
         }
 
-        return -1;
-    }
-
-    private static string Key(State state)
-    {
-        var key = new StringBuilder().Append(state.Parked).Append('|');
-
-        foreach (Rider rider in state.Active)
+        private static string BuildStateKey(HintState state)
         {
-            key.Append(rider.Index).Append(':').Append(rider.Right).Append(':');
+            var key = new StringBuilder().Append(state.Parked).Append('|');
 
-            foreach (int color in rider.Wrong)
-                key.Append(color).Append(',');
-
-            key.Append(';');
-        }
-
-        key.Append('|');
-
-        foreach (StationState station in state.Stations)
-        {
-            int stationColor;
-
-            if (station.Count == 0)
+            foreach (HintRider rider in state.Active)
             {
-                stationColor = -1;
-            }
-            else
-            {
-                stationColor = station.Color;
+                key.Append(rider.Index).Append(':').Append(rider.Right).Append(':');
+
+                foreach (int color in rider.Wrong)
+                    key.Append(color).Append(',');
+
+                key.Append(';');
             }
 
-            key.Append(stationColor).Append(':').Append(station.Count).Append(';');
-        }
+            key.Append('|');
 
-        return key.ToString();
-    }
-
-    private Rider CreateRider(int index) => new Rider
-    {
-        Index = index, Right = _cats[index].Right, Wrong = new List<int>(_cats[index].Wrong),
-    };
-
-    private State Launch(State state, int index)
-    {
-        State next = state.Copy();
-        next.Parked &= ~(1UL << index);
-        next.Active.Add(CreateRider(index));
-        Settle(next);
-        return next;
-    }
-
-    private bool CanFinish(State state)
-    {
-        if (state.Parked == 0 && state.Active.Count == 0)
-            return true;
-
-        if (--_budget <= 0 || state.Active.Count >= _capacity)
-            return false;
-
-        string key = Key(state);
-
-        if (_failed.Add(key) == false)
-            return false;
-
-        foreach (int index in Choices(state))
-        {
-            if (CanFinish(Launch(state, index)))
-                return true;
-        }
-
-        return false;
-    }
-
-    private List<int> Choices(State state)
-    {
-        var choices = new List<int>();
-
-        for (int i = 0; i < _cats.Length; i++)
-        {
-            if ((state.Parked & (1UL << i)) != 0 && (_cats[i].Blockers & state.Parked) == 0)
-                choices.Add(i);
-        }
-
-        choices.Sort((a, b) =>
-        {
-            int difference = PickupScore(b, state) - PickupScore(a, state);
-
-            if (difference != 0)
+            foreach (StationState station in state.Stations)
             {
-                return difference;
-            }
-            else
-            {
-                return a.CompareTo(b);
-            }
-        });
-        return choices;
-    }
+                int stationColor;
 
-    private int PickupScore(int index, State state)
-    {
-        int score = 0;
-
-        foreach (StationState station in state.Stations)
-        {
-            if (station.Count > 0 && station.Color == _cats[index].Color)
-                score += station.Count;
-        }
-
-        return score;
-    }
-
-    private void Settle(State state)
-    {
-        // Each useful transfer removes a wrong ball or fills a correct seat, bounding changing laps.
-        bool changed;
-
-        do
-        {
-            changed = false;
-
-            foreach (Rider rider in state.Active)
-            {
-                Cat cat = _cats[rider.Index];
-
-                for (int s = 0; s < state.Stations.Length; s++)
+                if (station.Count == 0)
                 {
-                    StationState station = state.Stations[s];
-                    bool canDrop;
+                    stationColor = -1;
+                }
+                else
+                {
+                    stationColor = station.Color;
+                }
 
-                    if (station.Count > 0)
-                    {
-                        canDrop = true;
-                    }
-                    else
-                    {
-                        canDrop = false;
-                    }
+                key.Append(stationColor).Append(':').Append(station.Count).Append(';');
+            }
 
-                    if (canDrop == false)
+            return key.ToString();
+        }
+
+        private HintRider CreateRider(int index) => new HintRider
+        {
+            Index = index, Right = Cats[index].Right, Wrong = new List<int>(Cats[index].Wrong),
+        };
+
+        private HintState Launch(HintState state, int index)
+        {
+            HintState next = state.Copy();
+            next.Parked &= ~(1UL << index);
+            next.Active.Add(CreateRider(index));
+            Settle(next);
+            return next;
+        }
+
+        private bool CanFinish(HintState state)
+        {
+            if (state.Parked == 0 && state.Active.Count == 0)
+                return true;
+
+            if (--_budget <= 0 || state.Active.Count >= TrackCapacity)
+                return false;
+
+            string key = BuildStateKey(state);
+
+            if (Failed.Add(key) == false)
+                return false;
+
+            foreach (int index in GetLaunchChoices(state))
+            {
+                if (CanFinish(Launch(state, index)))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private List<int> GetLaunchChoices(HintState state)
+        {
+            var choices = new List<int>();
+
+            for (int i = 0; i < Cats.Length; i++)
+            {
+                if ((state.Parked & (1UL << i)) != 0 && (Cats[i].Blockers & state.Parked) == 0)
+                    choices.Add(i);
+            }
+
+            choices.Sort((a, b) =>
+            {
+                int difference = CalculatePickupScore(b, state) - CalculatePickupScore(a, state);
+
+                if (difference != 0)
+                {
+                    return difference;
+                }
+                else
+                {
+                    return a.CompareTo(b);
+                }
+            });
+            return choices;
+        }
+
+        private int CalculatePickupScore(int index, HintState state)
+        {
+            int score = 0;
+
+            foreach (StationState station in state.Stations)
+            {
+                if (station.Count > 0 && station.Color == Cats[index].Color)
+                    score += station.Count;
+            }
+
+            return score;
+        }
+
+        private void Settle(HintState state)
+        {
+            bool changed;
+
+            do
+            {
+                changed = false;
+
+                foreach (HintRider rider in state.Active)
+                {
+                    HintCat cat = Cats[rider.Index];
+
+                    for (int s = 0; s < state.Stations.Length; s++)
                     {
-                        foreach (int color in rider.Wrong)
+                        StationState station = state.Stations[s];
+                        changed |= DropPassengers(rider, state.Stations, ref station);
+
+                        while (station.Count > 0 && station.Color == cat.Color &&
+                            rider.Right + rider.Wrong.Count < cat.Capacity)
                         {
-                            bool stored = false;
-
-                            foreach (StationState other in state.Stations)
-                            {
-                                if (other.Count > 0 && other.Color == color)
-                                    stored = true;
-                            }
-
-                            if (stored == false)
-                            {
-                                canDrop = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    // Match PassengerTracker: an empty station takes the first remaining wrong color.
-                    int drop;
-
-                    if (station.Count > 0)
-                    {
-                        drop = station.Color;
-                    }
-                    else if (rider.Wrong.Count > 0)
-                    {
-                        drop = rider.Wrong[0];
-                    }
-                    else
-                    {
-                        drop = -1;
-                    }
-
-                    if (canDrop)
-                    {
-                        for (int w = 0; w < rider.Wrong.Count && station.Count < station.Capacity;)
-                        {
-                            if (rider.Wrong[w] != drop)
-                            {
-                                w++;
-                                continue;
-                            }
-
-                            rider.Wrong.RemoveAt(w);
-                            station.Color = drop;
-                            station.Count++;
+                            station.Count--;
+                            rider.Right++;
                             changed = true;
                         }
-                    }
 
-                    while (station.Count > 0 && station.Color == cat.Color &&
-                        rider.Right + rider.Wrong.Count < cat.Capacity)
-                    {
-                        station.Count--;
-                        rider.Right++;
-                        changed = true;
+                        state.Stations[s] = station;
                     }
-
-                    state.Stations[s] = station;
                 }
+
+                state.Active.RemoveAll(rider => rider.Wrong.Count == 0 && rider.Right == Cats[rider.Index].Capacity);
+            }
+            while (changed);
+        }
+
+        private static bool DropPassengers(HintRider rider, StationState[] stations, ref StationState station)
+        {
+            if (rider.Wrong.Count == 0 || station.Count == 0 && !HasColorWithoutStation(rider.Wrong, stations))
+                return false;
+
+            int color = station.Count > 0 ? station.Color : rider.Wrong[0];
+            int initialCount = station.Count;
+            for (int i = 0; i < rider.Wrong.Count && station.Count < station.Capacity;)
+            {
+                if (rider.Wrong[i] != color)
+                {
+                    i++;
+                    continue;
+                }
+
+                rider.Wrong.RemoveAt(i);
+                station.Color = color;
+                station.Count++;
             }
 
-            state.Active.RemoveAll(rider => rider.Wrong.Count == 0 && rider.Right == _cats[rider.Index].Capacity);
+            return station.Count != initialCount;
         }
-        while (changed);
+
+        private static bool HasColorWithoutStation(List<int> colors, StationState[] stations)
+        {
+            foreach (int color in colors)
+            {
+                bool hasStation = false;
+                for (int i = 0; i < stations.Length && !hasStation; i++)
+                    hasStation = stations[i].Count > 0 && stations[i].Color == color;
+
+                if (!hasStation)
+                    return true;
+            }
+
+            return false;
+        }
+
+        public struct StationState
+        {
+            public int Color;
+            public int Count;
+            public int Capacity;
+        }
     }
 
-    public struct StationState
-    {
-        public int Color;
-        public int Count;
-        public int Capacity;
-    }
-
-    public sealed class Cat
+    public sealed class HintCat
     {
         public int Color { get; set; }
 
@@ -271,7 +249,7 @@ public sealed class CatHintPlanner
         public ulong Blockers { get; set; }
     }
 
-    private sealed class Rider
+    internal sealed class HintRider
     {
         public int Index { get; set; }
 
@@ -279,22 +257,22 @@ public sealed class CatHintPlanner
 
         public List<int> Wrong { get; set; }
 
-        public Rider Copy() => new Rider { Index = Index, Right = Right, Wrong = new List<int>(Wrong) };
+        public HintRider Copy() => new HintRider { Index = Index, Right = Right, Wrong = new List<int>(Wrong) };
     }
 
-    private sealed class State
+    internal sealed class HintState
     {
         public ulong Parked { get; set; }
 
-        public List<Rider> Active { get; } = new List<Rider>();
+        public List<HintRider> Active { get; } = new List<HintRider>();
 
-        public StationState[] Stations { get; set; }
+        public CatHintPlanner.StationState[] Stations { get; set; }
 
-        public State Copy()
+        public HintState Copy()
         {
-            var copy = new State { Parked = Parked, Stations = (StationState[])Stations.Clone() };
+            var copy = new HintState { Parked = Parked, Stations = (CatHintPlanner.StationState[])Stations.Clone() };
 
-            foreach (Rider rider in Active)
+            foreach (HintRider rider in Active)
                 copy.Active.Add(rider.Copy());
 
             return copy;

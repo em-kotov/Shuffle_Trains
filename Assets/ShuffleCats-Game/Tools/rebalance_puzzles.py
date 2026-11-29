@@ -342,7 +342,8 @@ def main():
                    solution=[i+1 for i in solution], inventory_sha256=signature,
                    poses=poses)
         rows.append(row)
-        print(f'{number:2}: {len(cats):2} cats; {len(waves[0])} exits; {len(waves)} layers; random {rate:.0%}; solution {row["solution"]}', flush=True)
+        print(f'{number:2}: {len(cats):2} cats; {len(waves[0])} exits; {len(waves)} layers; '
+              f'random {rate:.0%}; solution {row["solution"]}', flush=True)
     if args.write:
         (ROOT/'Tools/puzzle_layout_report.json').write_text(json.dumps(rows, indent=2)+'\n')
     else:

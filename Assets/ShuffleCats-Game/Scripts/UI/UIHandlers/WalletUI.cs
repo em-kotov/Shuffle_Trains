@@ -1,20 +1,23 @@
 using TMPro;
 using UnityEngine;
 
-public class WalletUI : UIPanel
+namespace ShuffleCats.UI.UIHandlers
 {
-    [SerializeField] private TextMeshProUGUI _currentMoneyText;
-    [SerializeField] private TextMeshProUGUI _levelBalanceText;
-
-    public override bool BlocksGameplay => false;
-
-    public void ShowAmount(int current)
+    public class WalletUI : UIPanel
     {
-        _currentMoneyText.text = $"{current}";
-    }
+        [SerializeField] private TextMeshProUGUI _currentMoneyText;
+        [SerializeField] private TextMeshProUGUI _levelBalanceText;
 
-    public void ShowLevelBalance(int balance)
-    {
-        _levelBalanceText.text = $"+{balance}";
+        public override bool BlocksGameplay => false;
+
+        public void ShowAmount(int current)
+        {
+            _currentMoneyText.text = $"{current}";
+        }
+
+        public void ShowLevelBalance(int balance)
+        {
+            _levelBalanceText.text = $"+{balance}";
+        }
     }
 }

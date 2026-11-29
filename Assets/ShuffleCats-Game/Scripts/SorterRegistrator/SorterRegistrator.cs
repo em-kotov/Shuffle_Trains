@@ -1,70 +1,72 @@
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
+using ShuffleCats.Car.Sorting;
+using ShuffleCats.Stations;
 
-public class SorterRegistrator : MonoBehaviour
+namespace ShuffleCats.Sorting
 {
-    private List<Station> _stations;
-    private List<SorterCar> _cars;
-    private HashSet<SorterCar> _activeTrackCars;
-
-    public bool HasUnfinishedCars => _cars.Count > 0;
-
-    public void Initialize(List<Station> stations)
+    public sealed class SorterRegistrator
     {
-        _stations = stations;
-        _cars = new();
-        _activeTrackCars = new();
-    }
+        private List<Station> _stations;
+        private List<SorterCar> _cars;
+        private HashSet<SorterCar> _activeTrackCars;
 
-    public void Register(SorterCar sorterCar)
-    {
-        if (_cars.Contains(sorterCar) == false)
+        public bool HasUnfinishedCars => _cars.Count > 0;
+
+        public void Initialize(List<Station> stations)
         {
-            _cars.Add(sorterCar);
+            _stations = stations;
+            _cars = new ();
+            _activeTrackCars = new ();
         }
-    }
 
-    public void Unregister(SorterCar sorterCar)
-    {
-        _activeTrackCars.Remove(sorterCar);
-
-        if (_cars.Contains(sorterCar))
+        public void Register(SorterCar sorterCar)
         {
-            _cars.Remove(sorterCar);
-        }
-    }
-
-    public void MarkOnTrack(SorterCar sorterCar)
-    {
-        if (_cars.Contains(sorterCar))
-            _activeTrackCars.Add(sorterCar);
-    }
-
-    // Reserved slots can belong to entering or exiting cats; wait for a stable track state.
-    public bool IsTrackDeadlocked(int occupiedSlots)
-    {
-        if (_activeTrackCars.Count == 0 || _activeTrackCars.Count != occupiedSlots)
-            return false;
-
-        foreach (SorterCar car in _activeTrackCars)
-        {
-            if (car.IsSorting || car.IsFinished)
-                return false;
-
-            foreach (Station station in _stations)
+            if (_cars.Contains(sorterCar) == false)
             {
-                if (car.CanExchangeWith(station))
-                    return false;
+                _cars.Add(sorterCar);
             }
         }
 
-        // An empty station is not enough: without a possible transfer, another lap cannot free a slot.
-        return true;
-    }
+        public void Unregister(SorterCar sorterCar)
+        {
+            _activeTrackCars.Remove(sorterCar);
 
-    public bool HaveStationInColor(CatColor catColor)
-    {
-        return _stations.Any(station => station.CatColor == catColor);
+            if (_cars.Contains(sorterCar))
+            {
+                _cars.Remove(sorterCar);
+            }
+        }
+
+        public void MarkOnTrack(SorterCar sorterCar)
+        {
+            if (_cars.Contains(sorterCar))
+                _activeTrackCars.Add(sorterCar);
+        }
+
+        public bool IsTrackDeadlocked(int occupiedSlots)
+        {
+            if (_activeTrackCars.Count == 0 || _activeTrackCars.Count != occupiedSlots)
+                return false;
+
+            foreach (SorterCar car in _activeTrackCars)
+            {
+                if (car.IsSorting || car.IsFinished)
+                    return false;
+
+                foreach (Station station in _stations)
+                {
+                    if (car.CanExchangeWith(station))
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
+        public bool HaveStationInColor(CatColor catColor)
+        {
+            return _stations.Any(station => station.CatColor == catColor);
+        }
     }
 }

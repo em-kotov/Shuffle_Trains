@@ -296,8 +296,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2146731808501760
-    m_Localized: "0/2, yolda hi\xE7 kedi yok ve en fazla 2 kedi olabilir demek. Sa\u011Fdaki
-      say\u0131 s\u0131n\u0131r\u0131 g\xF6sterir."
+    m_Localized: "0/{0}, yolun boş olduğunu gösterir. Sağdaki sayı yola sığan kedi sayısıdır."
     m_Metadata:
       m_Items: []
   - m_Id: 2146731808501761
@@ -380,8 +379,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2160169892950016
-    m_Localized: "2/2: iki yer de dolu. Ba\u015Fka bir kedi ancak yoldaki bir kedi
-      t\xFCm yumaklar\u0131n\u0131 toplay\u0131p ayr\u0131l\u0131nca yola girebilir."
+    m_Localized: "{0}/{0}: tüm yerler dolu. Başka bir kedi ancak yoldaki bir kedi tüm yumaklarını toplayıp ayrılınca yola girebilir."
     m_Metadata:
       m_Items: []
   - m_Id: 2166080854274048

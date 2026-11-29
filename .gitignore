@@ -76,3 +76,8 @@ crashlytics-build.properties
 
 # Claude Code working files (worktrees contain nested copies of the project)
 .claude/
+
+/.vscode/
+/.vsconfig
+__pycache__/
+__pycache__.meta

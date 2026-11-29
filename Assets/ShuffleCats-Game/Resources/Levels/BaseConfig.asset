@@ -68,24 +68,3 @@ MonoBehaviour:
     _applyRotationFix: 0
     _rotateFixLeft: 0
     _passengers: 02000000
-  _stations:
-  - _position: {x: -7.16, y: 0, z: 1.4}
-    _eulerAngles: {x: -0, y: 0, z: 0}
-    _spriteVariant: 1
-    _flipX: 0
-    _flipY: 1
-  - _position: {x: 7.73, y: 0, z: 1.8}
-    _eulerAngles: {x: -0, y: 180, z: -0}
-    _spriteVariant: 1
-    _flipX: 0
-    _flipY: 0
-  - _position: {x: -6.09, y: 0, z: 4.9}
-    _eulerAngles: {x: -0, y: 0, z: 0}
-    _spriteVariant: 0
-    _flipX: 0
-    _flipY: 0
-  - _position: {x: 8.53, y: 0, z: 4.9}
-    _eulerAngles: {x: -0, y: 0, z: 0}
-    _spriteVariant: 0
-    _flipX: 0
-    _flipY: 0

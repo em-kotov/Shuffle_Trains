@@ -2,6 +2,11 @@
 // These stubs do not claim to simulate WebGL audio playback or Unity rendering.
 namespace UnityEngine
 {
+    public enum RuntimeInitializeLoadType { SubsystemRegistration }
+    public class RuntimeInitializeOnLoadMethodAttribute : Attribute
+    {
+        public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType type) { }
+    }
     public class SerializeField : Attribute { }
     public class Header : Attribute { public Header(string text) { } }
     public class RequireComponent : Attribute { public RequireComponent(Type type) { } }
@@ -17,10 +22,16 @@ namespace UnityEngine
         public T AddComponent<T>() where T : MonoBehaviour, new() { return new T { gameObject = this }; }
     }
     public class Collider { }
-    public static class Time { public static float timeScale = 1f, realtimeSinceStartup; }
+    public static class Time { public static float timeScale = 1f, realtimeSinceStartup, unscaledTime; }
     public static class Application { public static bool isMobilePlatform; }
     public static class Debug { public static void LogWarning(string value) { } }
-    public static class JsonUtility { public static T FromJson<T>(string value) where T : new() { return new T(); } }
+    public static class JsonUtility
+    {
+        public static void FromJsonOverwrite(string json, object target) { }
+        public static int SnapshotsWritten;
+        public static string ToJson(object value) { SnapshotsWritten++; return "{}"; }
+        public static T FromJson<T>(string value) where T : new() { return new T(); }
+    }
     public static class AudioListener { public static bool pause; public static float volume = 1f; }
     public class AudioClip { public float length = 10f; }
     public class AudioSource
@@ -32,7 +43,8 @@ namespace UnityEngine
         public int plays, unpauses;
         public bool contextSuspended, pendingPlayback;
         public bool isPlaying { get { return playing && !locallyPaused && !AudioListener.pause; } }
-        public bool audible { get { return isPlaying && !mute && volume > 0f && (ignoreListenerVolume || AudioListener.volume > 0f); } }
+        public bool audible =>
+            isPlaying && !mute && volume > 0f && (ignoreListenerVolume || AudioListener.volume > 0f);
         public void Play()
         {
             plays++;
@@ -59,11 +71,15 @@ namespace UnityEngine
         private static Dictionary<string, string> strings = new Dictionary<string, string>();
         public static int GetInt(string key, int fallback) { return values.ContainsKey(key) ? values[key] : fallback; }
         public static void SetInt(string key, int value) { values[key] = value; }
-        public static float GetFloat(string key, float fallback) { return floats.ContainsKey(key) ? floats[key] : fallback; }
+        public static float GetFloat(string key, float fallback) =>
+            floats.ContainsKey(key) ? floats[key] : fallback;
         public static void SetFloat(string key, float value) { floats[key] = value; }
-        public static string GetString(string key, string fallback) { return strings.ContainsKey(key) ? strings[key] : fallback; }
+        public static string GetString(string key, string fallback) =>
+            strings.ContainsKey(key) ? strings[key] : fallback;
         public static void SetString(string key, string value) { strings[key] = value; }
-        public static void DeleteKey(string key) { values.Remove(key); floats.Remove(key); }
+        public static bool HasKey(string key) =>
+            values.ContainsKey(key) || strings.ContainsKey(key) || floats.ContainsKey(key);
+        public static void DeleteKey(string key) { values.Remove(key); floats.Remove(key); strings.Remove(key); }
         public static void Save() { }
     }
     public static class Mathf
@@ -93,7 +109,6 @@ namespace UnityEngine.EventSystems
     public interface IPointerDownHandler { void OnPointerDown(PointerEventData data); }
     public interface IPointerClickHandler { void OnPointerClick(PointerEventData data); }
 }
-public static class CloudSave { public static void Tick() { } public static void Push() { } }
 
 public static class YandexPauseRegression
 {
@@ -104,13 +119,18 @@ public static class YandexPauseRegression
         if (!ok) throw new Exception(message);
         Passed++;
     }
-    private static void Call(Type type, object instance, string method) { type.GetMethod(method, Fields).Invoke(instance, null); }
-    private static bool Running { get { return (bool)typeof(YandexSdk).GetField("_gameplayRunning", Fields).GetValue(null); } }
-    private static void SetAudio(AudioManager audio, string field, object value) { typeof(AudioManager).GetField(field, Fields).SetValue(audio, value); }
+    private static void Call(Type type, object instance, string method) =>
+        type.GetMethod(method, Fields).Invoke(instance, null);
+    private static bool Running =>
+        (bool)typeof(YandexSdk).GetField("_gameplayRunning", Fields).GetValue(null);
+    private static void SetAudio(AudioManager audio, string field, object value) =>
+        typeof(AudioManager).GetField(field, Fields).SetValue(audio, value);
+    private static AudioManager _audio;
     private static void Reset()
     {
         YandexSdk.Shutdown();
-        typeof(AudioManager).GetField("_instance", Fields).SetValue(null, null);
+        if (_audio != null) Call(typeof(AudioManager), _audio, "OnDestroy");
+        _audio = null;
         Time.timeScale = 1f;
         AudioListener.pause = false;
         PlayerPrefs.SetInt(SaveKeys.Music, 1);
@@ -123,8 +143,97 @@ public static class YandexPauseRegression
         if (reason == 1) YandexSdk.HandleSdkPause(active);
         if (reason == 2) Call(typeof(YandexSdk), null, active ? "OpenAdvertisement" : "CloseAdvertisement");
     }
+    private static void CheckCloudQueue()
+    {
+        Reset();
+        YandexSdk.HandleSdkInitialized();
+        var saves = new CloudSave();
+        var bridge = YandexBridge.Create();
+        int completed = 0;
+        int loads = 0;
+        Action<int, string> countLoad = (id, json) => loads++;
+        YandexBridge.DataLoaded += countLoad;
+        YandexBridge.DataSaved += saves.OnWriteCompleted;
+        LocalSave.UploadRequested += saves.OnUploadRequested;
+        try
+        {
+            Time.unscaledTime = 0;
+            JsonUtility.SnapshotsWritten = 0;
+            saves.Load(() => completed++);
+            saves.Load(() => completed++);
+            LocalSave.Save();
+            saves.Tick();
+            Check(loads == 1 && JsonUtility.SnapshotsWritten == 0, "Write must wait for the first read");
+            Time.unscaledTime = 15;
+            saves.Tick();
+            Check(completed == 2, "Coalesced load callbacks must both complete");
+            Time.unscaledTime = 44;
+            saves.Tick();
+            Check(loads == 1, "Failed load retried too early");
+            Time.unscaledTime = 45;
+            saves.Tick();
+            Check(loads == 2, "Failed load was never retried");
+            saves.OnDataLoaded(1, "{}");
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 0, "Late load unlocked writes");
+            saves.OnDataLoaded(2, "{}");
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 1, "Queued progress was lost during load retry");
+            LocalSave.Save();
+            Time.unscaledTime = 48;
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 1, "Second write started before SDK confirmation");
+            bridge.OnDataSaved("3\n1");
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 2, "Changes during an in-flight write were lost");
+            bridge.OnDataSaved("4\n0");
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 2, "Write retry ignored the SDK throttle");
+            Time.unscaledTime = 51;
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 3, "Failed write was never retried");
+            Time.unscaledTime = 66;
+            saves.Tick();
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 4, "Timed-out write was never retried");
+            bridge.OnDataSaved("5\n1");
+            Time.unscaledTime = 69;
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 4, "Late ack completed a different write");
+            bridge.OnDataSaved("6\n1");
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 5, "Latest snapshot was not reasserted after late write");
+            bridge.OnDataSaved("7\n1");
+            Time.unscaledTime = 72;
+            saves.Tick();
+            Check(JsonUtility.SnapshotsWritten == 5, "An acknowledged save was issued again");
+        }
+        finally
+        {
+            LocalSave.UploadRequested -= saves.OnUploadRequested;
+            YandexBridge.DataSaved -= saves.OnWriteCompleted;
+            YandexBridge.DataLoaded -= countLoad;
+            YandexSdk.Shutdown();
+        }
+    }
+
     public static void Run()
     {
+        PlayerPrefs.DeleteKey(SaveKeys.Hints);
+        PlayerPrefs.DeleteKey(SaveKeys.HintsChangedAt);
+        HintSettings.Load();
+        Check(HintSettings.Enabled, "New players should receive hints");
+        HintSettings.SetEnabled(false);
+        long stamp = HintSettings.ChangedAt;
+        HintSettings.Load();
+        Check(!HintSettings.Enabled && HintSettings.ChangedAt == stamp, "Offline hint choice lost on reload");
+        HintSettings.Merge(true, 0);
+        Check(!HintSettings.Enabled, "Legacy cloud data erased the hint choice");
+        HintSettings.Merge(true, stamp + 1);
+        Check(HintSettings.Enabled, "Newer hint preference ignored");
+        HintSettings.Merge(false, stamp);
+        Check(HintSettings.Enabled, "Stale cloud data replaced the newer choice");
+        CheckCloudQueue();
         CheckMenus();
         CheckLeaderboard();
         CheckMusicReload();
@@ -158,7 +267,7 @@ public static class YandexPauseRegression
         YandexSdk.GameReady();
         YandexSdk.GameplayStart();
         Check(!Running && AudioListener.pause, "Startup ad must pause before audio exists");
-        var audio = new AudioManager();
+        var audio = _audio = new AudioManager();
         var music = new AudioSource();
         var sfx = new AudioSource();
         SetAudio(audio, "_musicSource", music);
@@ -188,11 +297,11 @@ public static class YandexPauseRegression
         audio.SfxOn = true;
         Check(AudioListener.volume == 0.4f, "Unmuting SFX must restore its chosen volume");
 
-        bridge.SetBrowserFocus("0");
+        bridge.OnBrowserFocusChanged("0");
         audio.MusicVolume = 0.6f;
         audio.SfxVolume = 0.25f;
         Check(!music.isPlaying && AudioListener.pause && music.plays == 1, "Sliders must not bypass a platform pause");
-        bridge.SetBrowserFocus("1");
+        bridge.OnBrowserFocusChanged("1");
         Check(music.volume == 0.6f && AudioListener.volume == 0.25f && music.plays == 1,
             "Resume must preserve both volume values without restarting music");
 
@@ -205,22 +314,23 @@ public static class YandexPauseRegression
         Check(reloadedAudio.MusicVolume == 0.6f && reloadedAudio.SfxVolume == 0.25f,
             "A new audio manager must load persisted slider values");
 
-        bridge.SetBrowserFocus("0");
+        bridge.OnBrowserFocusChanged("0");
         Call(typeof(AudioManager), audio, "Update");
         Check(music.plays == 1, "Paused music incorrectly advanced the playlist");
         audio.MusicOn = false;
         audio.SfxOn = false;
-        bridge.SetBrowserFocus("1");
-        Check(!music.isPlaying && !audio.MusicOn && !audio.SfxOn && AudioListener.volume == 0f, "Resume overwrote sound preferences");
+        bridge.OnBrowserFocusChanged("1");
+        Check(!music.isPlaying && !audio.MusicOn && !audio.SfxOn && AudioListener.volume == 0f,
+            "Resume overwrote sound preferences");
 
         YandexSdk.GameplayStop();
         bridge.OnGameApiPause("");
         bridge.OnGameApiResume("");
         Check(!Running, "SDK resume started gameplay on a menu/win screen");
-        bridge.SetBrowserFocus("0");
+        bridge.OnBrowserFocusChanged("0");
         YandexSdk.GameplayStart();
         Check(!Running, "Background level started gameplay markup");
-        bridge.SetBrowserFocus("1");
+        bridge.OnBrowserFocusChanged("1");
         Check(Running, "Background level load lost its start request");
         bridge.OnGameApiPause("");
         YandexSdk.GameplayStop();
@@ -263,7 +373,7 @@ public static class YandexPauseRegression
             Time.timeScale = 0.75f;
             YandexSdk.GameReady();
             YandexSdk.GameplayStart();
-            var audio = new AudioManager();
+            var audio = _audio = new AudioManager();
             var music = new AudioSource();
             var sfx = new AudioSource();
             SetAudio(audio, "_musicSource", music);
@@ -278,7 +388,7 @@ public static class YandexPauseRegression
 
             setOpen(true);
             setOpen(true);
-            AudioManager.PlayUIClickStatic();
+            audio.PlayUIClick();
             click.OnPointerDown(null);
             click.OnPointerClick(null);
             Check(YandexSdk.IsPaused && Time.timeScale == 0 && !Running && inputs == 0,
@@ -339,7 +449,7 @@ public static class YandexPauseRegression
         PlayerPrefs.SetInt(SaveKeys.Music, 0);
         PlayerPrefs.SetFloat(SaveKeys.MusicVolume, 0.6f);
         var music = new AudioSource();
-        var audio = new AudioManager();
+        var audio = _audio = new AudioManager();
         SetAudio(audio, "_musicSource", music);
         SetAudio(audio, "_musicClips", new[] { new AudioClip() });
         Call(typeof(AudioManager), audio, "Awake");
@@ -351,9 +461,10 @@ public static class YandexPauseRegression
         music.contextSuspended = true;
         audio.MusicOn = true;
         Check(music.pendingPlayback, "Expected startup music queued by the browser");
-        var cloud = SaveSnapshot.FromLocal();
+        var cloud = SaveSnapshot.ReadFromLocal();
         cloud.Music = 0;
         cloud.ApplyToLocal();
+        audio.OnCloudSaveApplied();
         music.ResumeAudioContext();
         Check(!audio.MusicOn && !music.audible, "Deferred WebGL playback ignored restored music-off setting");
         Check(audio.MusicVolume == 0.6f, "Disabling music erased the saved volume");
@@ -378,6 +489,7 @@ public static class YandexPauseRegression
         Check(music.mute && !music.audible, "Platform pause did not mute a deferred WebGL source");
         cloud.Music = 0;
         cloud.ApplyToLocal();
+        audio.OnCloudSaveApplied();
         YandexSdk.HandleSdkPause(false);
         Check(!music.audible && !audio.MusicOn, "SDK resume ignored music disabled by a cloud save");
 
@@ -390,7 +502,7 @@ public static class YandexPauseRegression
         Reset();
         YandexSdk.GameReady();
         YandexSdk.GameplayStart();
-        var audio = new AudioManager();
+        var audio = _audio = new AudioManager();
         var music = new AudioSource();
         var sfx = new AudioSource();
         SetAudio(audio, "_musicSource", music);
@@ -398,19 +510,19 @@ public static class YandexPauseRegression
         SetAudio(audio, "_musicClips", new[] { new AudioClip() });
         SetAudio(audio, "_uiClickClip", new AudioClip());
         Call(typeof(AudioManager), audio, "Awake");
-        AudioManager.PlayUIClickStatic();
+        audio.PlayUIClick();
         YandexSdk.SetLeaderboardOpen(true);
         Check(YandexSdk.IsPaused && Time.timeScale == 0 && !Running, "Leaderboard did not pause gameplay");
         Check(sfx.audible && music.audible, "Opening leaderboard cut off the UI sound or menu music");
         sfx.Stop();
-        AudioManager.PlayUIClickStatic();
+        audio.PlayUIClick();
         Check(sfx.audible, "Leaderboard close click was suppressed while the menu was open");
 
         for (int reason = 0; reason < 3; reason++)
         {
             Reason(reason, true);
             int plays = sfx.plays;
-            AudioManager.PlayUIClickStatic();
+            audio.PlayUIClick();
             Check(AudioListener.pause && !sfx.audible && !music.audible && sfx.plays == plays,
                 "Leaderboard audio bypassed a platform pause");
             Reason(reason, false);
@@ -423,7 +535,7 @@ public static class YandexPauseRegression
         Check(YandexSdk.IsPaused && !AudioListener.pause, "Application resume lost the leaderboard pause");
         audio.SfxOn = false;
         int mutedPlays = sfx.plays;
-        AudioManager.PlayUIClickStatic();
+        audio.PlayUIClick();
         Check(sfx.plays == mutedPlays && !sfx.audible, "Leaderboard click ignored the SFX toggle");
         audio.SfxOn = true;
         YandexSdk.HandleAuthDialog(true);
@@ -443,6 +555,14 @@ public static class YandexPauseRegression
         YandexSdk.SetLeaderboardOpen(false);
         Check(!Running, "Closing leaderboard started gameplay on another menu");
 
+        int playedIndex = 0;
+        PlayerPrefs.SetInt(SaveKeys.LevelIndex, 4);
+        LevelProgress.Advance(playedIndex);
+        Check(LevelProgress.CurrentIndex == 4, "Finishing an older layout skipped the restored level");
+        LevelProgress.Advance(4);
+        LevelProgress.Advance(4);
+        Check(LevelProgress.CurrentIndex == 5, "Finishing the current layout must advance exactly once");
+
         PlayerPrefs.SetInt(SaveKeys.LevelIndex, 7);
         PlayerPrefs.DeleteKey(SaveKeys.BestCompletedLevel);
         Check(LevelProgress.BestCompletedLevel == 7, "Legacy saves did not migrate completed levels");
@@ -453,7 +573,7 @@ public static class YandexPauseRegression
         Check(LevelProgress.BestCompletedLevel == 30, "Final level completion was not recorded immediately");
         LevelProgress.RecordCompletion(2);
         Check(LevelProgress.BestCompletedLevel == 30, "Replaying a level lowered the record");
-        SaveSnapshot snapshot = SaveSnapshot.FromLocal();
+        SaveSnapshot snapshot = SaveSnapshot.ReadFromLocal();
         Check(snapshot.BestCompletedLevel == 30, "Personal record missing from cloud snapshot");
         snapshot.BestCompletedLevel = 4;
         snapshot.ApplyToLocal();
@@ -462,4 +582,9 @@ public static class YandexPauseRegression
         PlayerPrefs.DeleteKey(SaveKeys.BestCompletedLevel);
         Reset();
     }
+}
+
+namespace UnityEngine.Scripting
+{
+    public sealed class PreserveAttribute : Attribute { }
 }
