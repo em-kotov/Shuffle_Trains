@@ -102,6 +102,7 @@ namespace ShuffleCats.Car.Parking
                         BorderReached?.Invoke();
                         return;
                     }
+
                     break;
             }
 
