@@ -398,18 +398,23 @@ namespace ShuffleCats.UI.UIHandlers
                 case "ok":
                     _status.text = Localization.Get("No scores yet. Complete a level to join!");
                     break;
+
                 case "unavailable":
                     _status.text = Localization.Get("Rankings are available on Yandex Games.");
                     break;
+
                 case "notConfigured":
                     _status.text = Localization.Get("The leaderboard is not available yet.");
                     break;
+
                 case "cancelled":
                     _status.text = Localization.Get("Sign-in cancelled. You can keep playing.");
                     break;
+
                 case "rateLimited":
                     _status.text = Localization.Get("Please wait a moment, then refresh.");
                     break;
+
                 default:
                     _status.text = Localization.Get("Couldn't load rankings. Check your connection and retry.");
                     break;

@@ -104,6 +104,7 @@ namespace ShuffleCats.LevelManagers.Tutorial
                     }
 
                     return;
+
                 case Stage.OpenSettings:
                     if (_interaction.Options.IsVisible)
                     {
@@ -112,11 +113,13 @@ namespace ShuffleCats.LevelManagers.Tutorial
                     }
 
                     return;
+
                 case Stage.Capacity:
                     if (_shown == false)
                         ShowLesson(_interaction.CapacityIndicator);
 
                     return;
+
                 case Stage.WaitingForDeadlock:
                     if (_track.CurrentCount == _track.MaxCount && _sorter.IsTrackDeadlocked(_track.CurrentCount))
                     {
@@ -126,6 +129,7 @@ namespace ShuffleCats.LevelManagers.Tutorial
                     }
 
                     return;
+
                 case Stage.Baskets:
                 case Stage.FullTrack:
                 case Stage.Blocked:
@@ -262,20 +266,25 @@ namespace ShuffleCats.LevelManagers.Tutorial
                     CurrentStage = Stage.Baskets;
                     ShowLesson(sprites: _baskets);
                     break;
+
                 case Stage.DemoFirst:
                     CurrentStage = Stage.DemoSecond;
                     break;
+
                 case Stage.DemoSecond:
                     CurrentStage = Stage.WaitingForDeadlock;
 
                     // Changing the footer before tip 3 is ready would briefly move tip 2.
                     break;
+
                 case Stage.PracticeFirst:
                     CurrentStage = Stage.PracticeBlue;
                     break;
+
                 case Stage.PracticeBlue:
                     CurrentStage = Stage.PracticeLast;
                     break;
+
                 default:
                     Finish();
                     break;
@@ -301,6 +310,7 @@ namespace ShuffleCats.LevelManagers.Tutorial
                 case Stage.Hint:
                     Finish();
                     return;
+
                 case Stage.Capacity:
                     if (!TutorialLesson.CanDemonstrateDeadlock(_track.MaxCount))
                     {
@@ -310,9 +320,11 @@ namespace ShuffleCats.LevelManagers.Tutorial
 
                     CurrentStage = Stage.DemoFirst;
                     break;
+
                 case Stage.Baskets:
                     CurrentStage = Stage.LastCat;
                     break;
+
                 case Stage.FullTrack:
                     CurrentStage = Stage.Blocked;
                     _shown = true;
@@ -320,11 +332,13 @@ namespace ShuffleCats.LevelManagers.Tutorial
                     Subscriber blue = TutorialCatSelector.FindParked(_cats, CatColor.Blue);
                     _overlay.ShowDeadlockLesson(blue, _cats, _stations, CurrentLesson, TotalSteps);
                     return;
+
                 case Stage.Blocked:
                     CurrentStage = Stage.OpenSettings;
                     YandexSdk.SetTutorialOpen(false);
                     _overlay.ShowButton(_interaction.Options.OpenButton, CurrentLesson, TotalSteps);
                     return;
+
                 default:
                     return;
             }
@@ -343,6 +357,7 @@ namespace ShuffleCats.LevelManagers.Tutorial
                 case Stage.Restart:
                     _resumePractice = true;
                     break;
+
                 case Stage.Hint:
                     Finish();
                     break;

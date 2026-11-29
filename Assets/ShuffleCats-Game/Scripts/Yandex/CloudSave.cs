@@ -57,14 +57,17 @@ namespace ShuffleCats.Yandex
                     if (now >= _deadline)
                         OnDataLoaded(_requestId, string.Empty);
                     break;
+
                 case SyncState.WaitingToRetryLoad:
                     if (now >= _deadline && YandexSdk.IsInitialized)
                         StartLoad();
                     break;
+
                 case SyncState.Ready:
                     if (_dirty && YandexSdk.IsInitialized && now - _lastPushTime >= SecondsBetweenPushes)
                         StartWrite(now);
                     break;
+
                 case SyncState.Writing:
                     if (now >= _deadline)
                         OnWriteCompleted(_requestId, false);

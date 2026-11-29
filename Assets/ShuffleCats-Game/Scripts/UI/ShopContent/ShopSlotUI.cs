@@ -132,11 +132,13 @@ namespace ShuffleCats.UI.ShopContent
                     _price.text = _theme.Price.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
                     _actionButton.interactable = true;
                     break;
+
                 case SlotStatus.Owned:
                     LocalizationBinder.Set(_status, "Equip");
                     _price.text = string.Empty;
                     _actionButton.interactable = true;
                     break;
+
                 case SlotStatus.Equipped:
                     LocalizationBinder.Set(_status, "Equipped");
                     _price.text = string.Empty;
@@ -411,6 +413,7 @@ namespace ShuffleCats.UI.ShopContent
                 case SlotStatus.Locked:
                     _shop.TryBuy(_theme);
                     break;
+
                 case SlotStatus.Owned:
                     _shop.Equip(_theme);
                     break;

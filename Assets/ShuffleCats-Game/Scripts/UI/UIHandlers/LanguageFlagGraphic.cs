@@ -21,6 +21,7 @@ namespace ShuffleCats.UI.UIHandlers
                     DrawQuad(mesh, new Color32(39, 83, 163, 255), 0, 1f / 3, 1.5f, 2f / 3);
                     DrawQuad(mesh, red, 0, 0, 1.5f, 1f / 3);
                     break;
+
                 case "en":
                     DrawQuad(mesh, new Color32(37, 61, 121, 255), 0, 0, 1.5f, 1);
                     DrawPolygon(mesh, white, new (0, 0), new (0.2f, 0), new (1.5f, 0.86f), new (1.5f, 1), new (1.3f, 1),
@@ -36,6 +37,7 @@ namespace ShuffleCats.UI.UIHandlers
                     DrawQuad(mesh, red, 0.66f, 0, 0.84f, 1);
                     DrawQuad(mesh, red, 0, 0.41f, 1.5f, 0.59f);
                     break;
+
                 case "tr":
                     DrawQuad(mesh, red, 0, 0, 1.5f, 1);
                     DrawDisc(mesh, white, new Vector2(0.55f, 0.5f), 0.25f);

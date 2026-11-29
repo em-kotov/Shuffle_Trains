@@ -92,6 +92,7 @@ namespace ShuffleCats.Car.Parking
                     BumpAttempted?.Invoke(impactDir);
                     bumpedCar.PlayBumpEffect(impactDir);
                     break;
+
                 case CellOccupancy.Border:
                     IsAtBorderCell = true;
                     DepartureStarted?.Invoke();

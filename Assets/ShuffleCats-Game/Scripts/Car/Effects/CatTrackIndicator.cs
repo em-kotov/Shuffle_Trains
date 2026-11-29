@@ -225,9 +225,11 @@ namespace ShuffleCats.Car.Effects
                 case IndicatorState.Ready:
                     scale *= Pulse(readyScalePulse, readyPulseDurationSeconds);
                     break;
+
                 case IndicatorState.Bumped:
                     scale *= Pulse(bumpScalePulse, bumpPulseDurationSeconds);
                     break;
+
                 case IndicatorState.Exiting:
                     scale *= Pulse(reactionScalePulse, reactionPulseDurationSeconds);
                     break;

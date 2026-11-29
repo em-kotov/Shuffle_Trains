@@ -107,15 +107,19 @@ namespace ShuffleCats.Car.Effects
                 case CatTrackIndicator.IndicatorState.Ready:
                     DrawReadyMark(mesh);
                     break;
+
                 case CatTrackIndicator.IndicatorState.Exiting:
                     DrawExitReaction(mesh);
                     break;
+
                 case CatTrackIndicator.IndicatorState.Bumped:
                     DrawBump(mesh);
                     break;
+
                 case CatTrackIndicator.IndicatorState.Waiting:
                     DrawWaitingDots(mesh);
                     break;
+
                 default:
                     DrawIdleCoil(mesh);
                     break;
@@ -216,6 +220,7 @@ namespace ShuffleCats.Car.Effects
                     Ink[2] = new Vector2(61, 71);
                     Stroke(mesh, Ink, 3, false, 2.5f, new Color32(255, 231, 220, 230), Vector2.zero);
                     break;
+
                 case CatTrackIndicator.ExitReaction.HeartEyes:
                     Vector2 center = new Vector2(69, 58);
                     DrawDisc(mesh, center, 23f, HoneyEdge, 40);
@@ -233,6 +238,7 @@ namespace ShuffleCats.Car.Effects
 
                     Stroke(mesh, Ink, 17, false, 3.4f, new Color32(151, 106, 78, 255), Vector2.zero);
                     break;
+
                 default:
                     Vector2 bounce = new Vector2(0f,
                         (Mathf.Sin(_animation * animationFrequency) * bounceAmplitude) - bounceOffset);
