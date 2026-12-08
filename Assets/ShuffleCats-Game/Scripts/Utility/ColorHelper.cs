@@ -1,5 +1,5 @@
-using UnityEngine;
 using ShuffleCats.Sorting;
+using UnityEngine;
 
 namespace ShuffleCats.Utility
 {

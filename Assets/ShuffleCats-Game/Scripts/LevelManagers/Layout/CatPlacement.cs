@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Parking;
 using ShuffleCats.Sorting;
+using UnityEngine;
 
 namespace ShuffleCats.LevelManagers.Layout
 {
@@ -19,7 +19,7 @@ namespace ShuffleCats.LevelManagers.Layout
         [SerializeField] private bool _invertFlipTrack;
         [SerializeField] private bool _applyRotationFix;
         [SerializeField] private bool _rotateFixLeft;
-        [SerializeField] private List<CatColor> _passengers = new ();
+        [SerializeField] private List<CatColor> _passengers = new();
 
         public CatPlacement(
             CatColor color,

@@ -1,7 +1,7 @@
 using System;
-using UnityEngine;
 using ShuffleCats.Audio;
 using ShuffleCats.GameManagers;
+using UnityEngine;
 
 namespace ShuffleCats.Yandex
 {
@@ -9,6 +9,7 @@ namespace ShuffleCats.Yandex
     public class SaveSnapshot
     {
         public const int CurrentVersion = 4;
+
         // Keep save field names unchanged: JsonUtility uses them as keys in existing saves.
         [SerializeField]
         private int version = CurrentVersion;
@@ -45,8 +46,6 @@ namespace ShuffleCats.Yandex
 
         [SerializeField] private bool hintsEnabled;
         [SerializeField] private long hintsChangedAt;
-
-        public void MergeHints() => HintSettings.Merge(hintsEnabled, hintsChangedAt);
 
         public int Version { get => version; set => version = value; }
 
@@ -89,6 +88,8 @@ namespace ShuffleCats.Yandex
                 SfxVolume = PlayerPrefs.GetFloat(SaveKeys.SfxVolume, AudioManager.DefaultVolume),
             };
         }
+
+        public void MergeHints() => HintSettings.Merge(hintsEnabled, hintsChangedAt);
 
         public bool IsAheadOf(SaveSnapshot other)
         {

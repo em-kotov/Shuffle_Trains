@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
-using UnityEngine;
 using ShuffleCats.Stations;
+using UnityEngine;
 
 namespace ShuffleCats.Car.Scanning
 {
@@ -134,8 +134,13 @@ namespace ShuffleCats.Car.Scanning
             Vector3 castOrigin = origin - (direction * backOffset);
             float castDistance = _clearedDistance + backOffset;
 
-            if (!Physics.SphereCast(castOrigin, SphereCastRadius, direction, out RaycastHit hit,
-                    castDistance, _stationsDetectLayer))
+            if (!Physics.SphereCast(
+                castOrigin,
+                SphereCastRadius,
+                direction,
+                out RaycastHit hit,
+                castDistance,
+                _stationsDetectLayer))
                 return;
 
             int hitLayer = hit.transform.gameObject.layer;

@@ -23,7 +23,8 @@ namespace ShuffleCats.EditorTools
                 Assert.That(beforeRestore.IsOwned("restored"), Is.False);
                 Assert.That(shop.ReadInventory().IsOwned("restored"), Is.True);
                 shop.MarkOwned("new");
-                Assert.That(PlayerPrefs.GetString(SaveKeys.ShopOwned).Split(','),
+                Assert.That(
+                    PlayerPrefs.GetString(SaveKeys.ShopOwned).Split(','),
                     Is.EquivalentTo(new[] { "default", "restored", "new" }));
             }
             finally

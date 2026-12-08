@@ -1,8 +1,8 @@
+using ShuffleCats.GameManagers;
+using ShuffleCats.Languages;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using ShuffleCats.GameManagers;
-using ShuffleCats.Languages;
 
 namespace ShuffleCats.EditorTools
 {

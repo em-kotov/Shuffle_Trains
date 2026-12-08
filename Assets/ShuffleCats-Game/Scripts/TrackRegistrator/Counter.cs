@@ -1,5 +1,5 @@
-using UnityEngine;
 using ShuffleCats.UI.UIHandlers;
+using UnityEngine;
 
 namespace ShuffleCats.Tracks
 {

@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using UnityEditor;
-using UnityEngine;
 using ShuffleCats.Car.Effects;
 using ShuffleCats.Car.Subscribers;
 using ShuffleCats.GameManagers;
@@ -8,6 +6,8 @@ using ShuffleCats.LevelManagers.Layout;
 using ShuffleCats.Parking;
 using ShuffleCats.Sorting;
 using ShuffleCats.Stations;
+using UnityEditor;
+using UnityEngine;
 
 namespace ShuffleCats.EditorTools
 {
@@ -47,7 +47,7 @@ namespace ShuffleCats.EditorTools
                 return;
             }
 
-            SerializedObject managerSo = new (manager);
+            SerializedObject managerSo = new(manager);
 
             int startX = managerSo.FindProperty("_startX").intValue;
             int startY = managerSo.FindProperty("_startY").intValue;
@@ -95,7 +95,7 @@ namespace ShuffleCats.EditorTools
                 return;
             }
 
-            SerializedObject managerSo = new (manager);
+            SerializedObject managerSo = new(manager);
 
             int startX = managerSo.FindProperty("_startX").intValue;
             int startY = managerSo.FindProperty("_startY").intValue;
@@ -144,7 +144,7 @@ namespace ShuffleCats.EditorTools
             int startY,
             float cellSize)
         {
-            List<CatPlacement> cats = new ();
+            List<CatPlacement> cats = new();
             SerializedProperty carsProp = managerSo.FindProperty("_carSubscribers");
 
             for (int i = 0; i < carsProp.arraySize; i++)
@@ -157,7 +157,7 @@ namespace ShuffleCats.EditorTools
                 if (subscriber.gameObject.activeSelf == false)
                     continue;
 
-                SerializedObject catSo = new (subscriber);
+                SerializedObject catSo = new(subscriber);
                 CatColor color = (CatColor)catSo.FindProperty("_carColor").intValue;
                 int length = catSo.FindProperty("_length").intValue;
                 CarOrientation orientation = (CarOrientation)catSo.FindProperty("_orientation").intValue;
@@ -170,7 +170,7 @@ namespace ShuffleCats.EditorTools
 
                 if (facingLock != null)
                 {
-                    SerializedObject lockSo = new (facingLock);
+                    SerializedObject lockSo = new(facingLock);
                     invertFlip = lockSo.FindProperty("_invertFlip").boolValue;
                     trackFlipSeparate = lockSo.FindProperty("_trackFlipSeparate").boolValue;
                     invertFlipTrack = lockSo.FindProperty("_invertFlipTrack").boolValue;
@@ -182,12 +182,12 @@ namespace ShuffleCats.EditorTools
 
                 if (rotationFixer != null)
                 {
-                    SerializedObject fixerSo = new (rotationFixer);
+                    SerializedObject fixerSo = new(rotationFixer);
                     applyRotationFix = fixerSo.FindProperty("_applyRotation").boolValue;
                     rotateFixLeft = fixerSo.FindProperty("_rotateLeft").boolValue;
                 }
 
-                List<CatColor> passengers = new ();
+                List<CatColor> passengers = new();
                 SerializedProperty colorsProp = catSo.FindProperty("_colors");
 
                 for (int j = 0; j < colorsProp.arraySize; j++)
@@ -196,7 +196,7 @@ namespace ShuffleCats.EditorTools
                 }
 
                 Vector3 position = subscriber.transform.position;
-                Vector2Int cell = new (
+                Vector2Int cell = new(
                     Mathf.RoundToInt((position.x - startX) / cellSize),
                     Mathf.RoundToInt((position.z - startY) / cellSize));
                 Vector3 eulerAngles = subscriber.transform.eulerAngles;
@@ -221,7 +221,7 @@ namespace ShuffleCats.EditorTools
 
         private static List<bool> CaptureActiveStations(SerializedObject managerSo)
         {
-            List<bool> active = new ();
+            List<bool> active = new();
             SerializedProperty stationsProp = managerSo.FindProperty("_stations");
 
             for (int i = 0; i < stationsProp.arraySize; i++)

@@ -1,7 +1,7 @@
 using System;
-using UnityEngine;
 using ShuffleCats.UI.UIHandlers;
 using ShuffleCats.Yandex;
+using UnityEngine;
 
 namespace ShuffleCats.LevelManagers.WinDetection
 {

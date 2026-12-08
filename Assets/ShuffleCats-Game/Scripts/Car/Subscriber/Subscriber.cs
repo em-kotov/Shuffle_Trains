@@ -1,8 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.Splines;
 using ShuffleCats.Car.Effects;
 using ShuffleCats.Car.Input;
 using ShuffleCats.Car.Movement;
@@ -16,6 +14,8 @@ using ShuffleCats.Sorting;
 using ShuffleCats.Stations;
 using ShuffleCats.Tracks;
 using ShuffleCats.Utility;
+using UnityEngine;
+using UnityEngine.Splines;
 
 namespace ShuffleCats.Car.Subscribers
 {
@@ -74,8 +74,6 @@ namespace ShuffleCats.Car.Subscribers
 
         public SpriteRenderer CatSprite => _catTexture;
 
-        private bool SingleCatFacesRight => CatColorCatalog.Default.Find(_carColor)?.SingleCatFacesRight ?? false;
-
         public CatColor Color => _carColor;
 
         public int SeatCount => _holdPoints.Count;
@@ -86,22 +84,7 @@ namespace ShuffleCats.Car.Subscribers
 
         public bool IsOnTrack { get; private set; }
 
-        private void OnDrawGizmos()
-        {
-            const float holdPointGizmoRadius = 0.15f;
-
-            if (_holdPoints != null)
-            {
-                for (int i = 0; i < _holdPoints.Count; i++)
-                {
-                    if (_holdPoints[i] == null)
-                        continue;
-
-                    Gizmos.color = ColorHelper.GetGizmoColor(_carColor);
-                    Gizmos.DrawWireSphere(_holdPoints[i].position, holdPointGizmoRadius);
-                }
-            }
-        }
+        private bool SingleCatFacesRight => CatColorCatalog.Default.Find(_carColor)?.SingleCatFacesRight ?? false;
 
         public void Configure(
             CarOrientation orientation,
@@ -253,9 +236,26 @@ namespace ShuffleCats.Car.Subscribers
             _trackIndicator.Initialize(_catTexture, faceAnchor);
         }
 
+        private void OnDrawGizmos()
+        {
+            const float holdPointGizmoRadius = 0.15f;
+
+            if (_holdPoints != null)
+            {
+                for (int i = 0; i < _holdPoints.Count; i++)
+                {
+                    if (_holdPoints[i] == null)
+                        continue;
+
+                    Gizmos.color = ColorHelper.GetGizmoColor(_carColor);
+                    Gizmos.DrawWireSphere(_holdPoints[i].position, holdPointGizmoRadius);
+                }
+            }
+        }
+
         private IEnumerator OnBorderArrivalRoutine()
         {
-            WaitForSeconds wait = new (_waitTime);
+            WaitForSeconds wait = new(_waitTime);
             bool canEnterTrack = _trackRegistrator.HasAvailableSlot();
 
             while (canEnterTrack == false)
@@ -517,7 +517,7 @@ namespace ShuffleCats.Car.Subscribers
 
         private List<Passenger> CreatePassengers(Passenger passengerPrefab)
         {
-            _passengers = new ();
+            _passengers = new();
 
             if (_colors.Count < _totalPassengersCount)
             {

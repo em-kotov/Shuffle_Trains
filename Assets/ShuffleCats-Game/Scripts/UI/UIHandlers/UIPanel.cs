@@ -1,5 +1,5 @@
-using UnityEngine;
 using ShuffleCats.Audio;
+using UnityEngine;
 
 namespace ShuffleCats.UI.UIHandlers
 {
@@ -9,11 +9,11 @@ namespace ShuffleCats.UI.UIHandlers
 
         public IGameAudio GameAudio { protected get; set; }
 
-        protected void OnButtonClicked() => GameAudio?.PlayUIClick();
-
         public bool IsVisible => _panel != null && _panel.gameObject.activeInHierarchy && _panel.alpha > 0f;
 
         public virtual bool BlocksGameplay => IsVisible;
+
+        protected void OnButtonClicked() => GameAudio?.PlayUIClick();
 
         protected void BindPanel(CanvasGroup panel) => _panel = panel;
 

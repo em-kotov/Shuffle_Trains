@@ -1,30 +1,30 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
-using UnityEngine;
-using UnityEngine.EventSystems;
 using ShuffleCats.Car.Input;
 using ShuffleCats.Car.Subscribers;
 using ShuffleCats.Languages;
 using ShuffleCats.LevelManagers.Tutorial;
-using ShuffleCats.Yandex;
 using ShuffleCats.Sorting;
 using ShuffleCats.Stations;
+using ShuffleCats.Yandex;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace ShuffleCats.UI.UIHandlers
 {
     [DefaultExecutionOrder(260)]
     public sealed class TutorialOverlay : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
-        private readonly ButtonClickBindings ClickBindings = new ();
         private const int CardSideInset = 18;
         private const int CardTextPadding = CardSideInset * 2;
 
+        private readonly ButtonClickBindings ClickBindings = new();
         private readonly Vector3[] Corners = new Vector3[4];
-        private readonly List<SpriteRenderer> FocusSprites = new ();
-        private readonly List<SpriteRenderer[]> FocusGroups = new ();
-        private readonly List<Rect> Holes = new ();
-        private readonly Dictionary<Sprite, Vector2[]> Vertices = new ();
+        private readonly List<SpriteRenderer> FocusSprites = new();
+        private readonly List<SpriteRenderer[]> FocusGroups = new();
+        private readonly List<Rect> Holes = new();
+        private readonly Dictionary<Sprite, Vector2[]> Vertices = new();
         private Canvas _canvas;
         private Subscriber[] _cats;
         private RectTransform _root;
@@ -74,19 +74,211 @@ namespace ShuffleCats.UI.UIHandlers
 
         private bool CanInteract => InteractionAllowed?.Invoke() ?? (YandexSdk.IsPaused == false && Time.timeScale > 0);
 
-        private Camera UICamera
+        public static TutorialOverlay Create(Canvas canvas)
         {
-            get
+            RectTransform root = CreateRect("TutorialOverlay", canvas.transform);
+            UIRectFactory.Stretch(root);
+            var overlay = root.gameObject.AddComponent<TutorialOverlay>();
+            overlay.Build(canvas);
+            return overlay;
+        }
+
+        public void ShowPending(string text)
+        {
+            ClearTarget();
+            _continueKey = text;
+            _continueButton.gameObject.SetActive(true);
+            _continueButton.interactable = false;
+            LocalizationBinder.Set(_continueLabel, text);
+            _layoutDirty = true;
+        }
+
+        public void ClearTarget()
+        {
+            _target = null;
+            _targetButton = null;
+            _focusUI = null;
+            FocusSprites.Clear();
+            FocusGroups.Clear();
+            _hasHole = false;
+            _pressedTarget = null;
+            _pressedButton = null;
+            _pressed = false;
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (_pressed || CanTap(eventData) == false)
+                return;
+
+            _pressed = true;
+
+            if (_target != null)
             {
-                if (_canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-                {
-                    return null;
-                }
-                else
-                {
-                    return _canvas.worldCamera;
-                }
+                _pressedTarget = _target.Clicks;
             }
+            else
+            {
+                _pressedTarget = null;
+            }
+
+            _pressedButton = _targetButton;
+            _pointerId = eventData.pointerId;
+            _releasedFrame = -1;
+
+            if (_pressedTarget != null)
+                _pressedTarget.OnPointerDown(eventData);
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (eventData.pointerId != _pointerId)
+                return;
+
+            _releasedFrame = Time.frameCount;
+
+            if (CanTap(eventData) == false)
+            {
+                _pressed = false;
+                _pressedTarget = null;
+                _pressedButton = null;
+            }
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.pointerId != _pointerId || _pressed == false)
+                return;
+
+            ClickDetector pressed = _pressedTarget;
+            UnityEngine.UI.Button button = _pressedButton;
+            _pressed = false;
+            _pressedTarget = null;
+            _pressedButton = null;
+
+            if (CanTap(eventData) == false)
+                return;
+
+            if (pressed != null && _target != null && _target.Clicks == pressed)
+            {
+                pressed.OnPointerClick(eventData);
+            }
+            else if (button != null && button == _targetButton)
+            {
+                TargetButtonClicking?.Invoke();
+                button.onClick.Invoke();
+            }
+            else if (_target == null && _targetButton == null)
+            {
+                ContinueRequested?.Invoke();
+            }
+        }
+
+        internal void ShowTarget(Subscriber target, TutorialLesson lesson, int total)
+        {
+            ClearTarget();
+            _target = target;
+            FocusSprites.Add(target.CatSprite);
+            _age = 0;
+            _pressedTarget = null;
+            _continueButton.gameObject.SetActive(false);
+            _layoutDirty = true;
+            SetText(lesson, total);
+        }
+
+        internal void ShowDeadlockLesson(
+            Subscriber blue,
+            IReadOnlyList<Subscriber> levelCats,
+            IReadOnlyList<Station> levelStations,
+            TutorialLesson lesson,
+            int totalSteps)
+        {
+            var cats = new List<SpriteRenderer>();
+
+            if (blue != null)
+                cats.Add(blue.CatSprite);
+
+            foreach (Subscriber cat in levelCats)
+            {
+                if (cat != null && cat.Color == CatColor.Green && cat.IsOnTrack)
+                    cats.Add(cat.CatSprite);
+            }
+
+            var stations = new List<SpriteRenderer[]>();
+
+            foreach (Station station in levelStations)
+            {
+                if (station != null && station.PassengerCount > 0)
+                    stations.Add(station.GetComponentsInChildren<SpriteRenderer>());
+            }
+
+            ShowLesson(lesson, totalSteps, null, cats.ToArray(), stations.ToArray());
+        }
+
+        internal void ShowLesson(
+            TutorialLesson lesson,
+            int total,
+            RectTransform focusUI = null,
+            SpriteRenderer[] sprites = null,
+            SpriteRenderer[][] groups = null,
+            int? capacity = null)
+        {
+            ClearTarget();
+            _continueButton.gameObject.SetActive(true);
+            _continueButton.interactable = true;
+            _continueKey = "Continue tutorial";
+            _focusUI = focusUI;
+
+            if (sprites != null)
+                FocusSprites.AddRange(sprites);
+
+            if (groups != null)
+                FocusGroups.AddRange(groups);
+
+            _layoutDirty = true;
+            SetText(lesson, total, capacity);
+        }
+
+        internal void ShowButton(UnityEngine.UI.Button button, TutorialLesson lesson, int total)
+        {
+            ClearTarget();
+            _targetButton = button;
+            _focusUI = button.transform as RectTransform;
+            _continueButton.gameObject.SetActive(false);
+            _layoutDirty = true;
+            SetText(lesson, total);
+        }
+
+        private static float CalculateOverlapArea(Rect a, Rect b) =>
+            Mathf.Max(0, Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin)) *
+            Mathf.Max(0, Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin));
+
+        private static TMP_Text CreateLabel(string name, Transform parent, TMP_FontAsset font, float size, Color color)
+        {
+            var text = CreateRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
+
+            if (font != null)
+                text.font = font;
+
+            text.fontSize = size;
+            text.color = color;
+            text.alignment = TextAlignmentOptions.TopLeft;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private static RectTransform CreateRect(string name, Transform parent)
+        {
+            RectTransform rect = UIRectFactory.Create(name, parent);
+            rect.anchorMin = rect.anchorMax = Vector2.one * 0.5f;
+            return rect;
+        }
+
+        private static void Place(RectTransform rect, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
         }
 
         private void OnEnable()
@@ -135,7 +327,10 @@ namespace ShuffleCats.UI.UIHandlers
             {
                 _focusUI.GetWorldCorners(Corners);
                 Vector2 min = _root.InverseTransformPoint(Corners[0]), max = _root.InverseTransformPoint(Corners[2]);
-                Holes.Add(Rect.MinMaxRect(min.x - focusPadding, min.y - focusPadding, max.x + focusPadding,
+                Holes.Add(Rect.MinMaxRect(
+                    min.x - focusPadding,
+                    min.y - focusPadding,
+                    max.x + focusPadding,
                     max.y + focusPadding));
             }
 
@@ -228,9 +423,12 @@ namespace ShuffleCats.UI.UIHandlers
                     handHeight = -handVerticalOffset - bounce;
                 }
 
-                _hand.anchoredPosition = SpotlightRect.center + new Vector2(side * (handHorizontalOffset + bounce),
+                _hand.anchoredPosition = SpotlightRect.center + new Vector2(
+                    side * (handHorizontalOffset + bounce),
                     handHeight);
-                _hand.localScale = new Vector3(side, 1,
+                _hand.localScale = new Vector3(
+                    side,
+                    1,
                     1) * (handBaseScale + (handScalePulse * Mathf.Sin(_age * handAnimationFrequency)));
                 float handAngle;
 
@@ -245,204 +443,6 @@ namespace ShuffleCats.UI.UIHandlers
 
                 _hand.localRotation = Quaternion.Euler(0, 0, side * handAngle);
             }
-        }
-
-        public static TutorialOverlay Create(Canvas canvas)
-        {
-            RectTransform root = CreateRect("TutorialOverlay", canvas.transform);
-            UIRectFactory.Stretch(root);
-            var overlay = root.gameObject.AddComponent<TutorialOverlay>();
-            overlay.Build(canvas);
-            return overlay;
-        }
-
-        internal void ShowTarget(Subscriber target, TutorialLesson lesson, int total)
-        {
-            ClearTarget();
-            _target = target;
-            FocusSprites.Add(target.CatSprite);
-            _age = 0;
-            _pressedTarget = null;
-            _continueButton.gameObject.SetActive(false);
-            _layoutDirty = true;
-            SetText(lesson, total);
-        }
-
-        internal void ShowDeadlockLesson(Subscriber blue, IReadOnlyList<Subscriber> levelCats,
-            IReadOnlyList<Station> levelStations, TutorialLesson lesson, int totalSteps)
-        {
-            var cats = new List<SpriteRenderer>();
-
-            if (blue != null)
-                cats.Add(blue.CatSprite);
-
-            foreach (Subscriber cat in levelCats)
-            {
-                if (cat != null && cat.Color == CatColor.Green && cat.IsOnTrack)
-                    cats.Add(cat.CatSprite);
-            }
-
-            var stations = new List<SpriteRenderer[]>();
-
-            foreach (Station station in levelStations)
-            {
-                if (station != null && station.PassengerCount > 0)
-                    stations.Add(station.GetComponentsInChildren<SpriteRenderer>());
-            }
-
-            ShowLesson(lesson, totalSteps, null, cats.ToArray(), stations.ToArray());
-        }
-
-        internal void ShowLesson(TutorialLesson lesson, int total, RectTransform focusUI = null,
-            SpriteRenderer[] sprites = null, SpriteRenderer[][] groups = null, int? capacity = null)
-        {
-            ClearTarget();
-            _continueButton.gameObject.SetActive(true);
-            _continueButton.interactable = true;
-            _continueKey = "Continue tutorial";
-            _focusUI = focusUI;
-
-            if (sprites != null)
-                FocusSprites.AddRange(sprites);
-
-            if (groups != null)
-                FocusGroups.AddRange(groups);
-
-            _layoutDirty = true;
-            SetText(lesson, total, capacity);
-        }
-
-        internal void ShowButton(UnityEngine.UI.Button button, TutorialLesson lesson, int total)
-        {
-            ClearTarget();
-            _targetButton = button;
-            _focusUI = button.transform as RectTransform;
-            _continueButton.gameObject.SetActive(false);
-            _layoutDirty = true;
-            SetText(lesson, total);
-        }
-
-        public void ShowPending(string text)
-        {
-            ClearTarget();
-            _continueKey = text;
-            _continueButton.gameObject.SetActive(true);
-            _continueButton.interactable = false;
-            LocalizationBinder.Set(_continueLabel, text);
-            _layoutDirty = true;
-        }
-
-        public void ClearTarget()
-        {
-            _target = null;
-            _targetButton = null;
-            _focusUI = null;
-            FocusSprites.Clear();
-            FocusGroups.Clear();
-            _hasHole = false;
-            _pressedTarget = null;
-            _pressedButton = null;
-            _pressed = false;
-        }
-
-        public void OnPointerDown(PointerEventData data)
-        {
-            if (_pressed || CanTap(data) == false)
-                return;
-
-            _pressed = true;
-
-            if (_target != null)
-            {
-                _pressedTarget = _target.Clicks;
-            }
-            else
-            {
-                _pressedTarget = null;
-            }
-
-            _pressedButton = _targetButton;
-            _pointerId = data.pointerId;
-            _releasedFrame = -1;
-
-            if (_pressedTarget != null)
-                _pressedTarget.OnPointerDown(data);
-        }
-
-        public void OnPointerUp(PointerEventData data)
-        {
-            if (data.pointerId != _pointerId)
-                return;
-
-            _releasedFrame = Time.frameCount;
-
-            if (CanTap(data) == false)
-            {
-                _pressed = false;
-                _pressedTarget = null;
-                _pressedButton = null;
-            }
-        }
-
-        public void OnPointerClick(PointerEventData data)
-        {
-            if (data.pointerId != _pointerId || _pressed == false)
-                return;
-
-            ClickDetector pressed = _pressedTarget;
-            UnityEngine.UI.Button button = _pressedButton;
-            _pressed = false;
-            _pressedTarget = null;
-            _pressedButton = null;
-
-            if (CanTap(data) == false)
-                return;
-
-            if (pressed != null && _target != null && _target.Clicks == pressed)
-            {
-                pressed.OnPointerClick(data);
-            }
-            else if (button != null && button == _targetButton)
-            {
-                TargetButtonClicking?.Invoke();
-                button.onClick.Invoke();
-            }
-            else if (_target == null && _targetButton == null)
-            {
-                ContinueRequested?.Invoke();
-            }
-        }
-
-        private static float CalculateOverlapArea(Rect a, Rect b) =>
-            Mathf.Max(0, Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin)) *
-            Mathf.Max(0, Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin));
-
-        private static TMP_Text CreateLabel(string name, Transform parent, TMP_FontAsset font, float size, Color color)
-        {
-            var text = CreateRect(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
-
-            if (font != null)
-                text.font = font;
-
-            text.fontSize = size;
-            text.color = color;
-            text.alignment = TextAlignmentOptions.TopLeft;
-            text.raycastTarget = false;
-            return text;
-        }
-
-        private static RectTransform CreateRect(string name, Transform parent)
-        {
-            RectTransform rect = UIRectFactory.Create(name, parent);
-            rect.anchorMin = rect.anchorMax = Vector2.one * 0.5f;
-            return rect;
-        }
-
-        private static void Place(RectTransform rect, Vector2 position, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
         }
 
         private void Build(Canvas canvas)
@@ -486,7 +486,9 @@ namespace ShuffleCats.UI.UIHandlers
             skipBackground.Radius = buttonCornerRadius;
             var skipButton = skipRect.gameObject.AddComponent<UnityEngine.UI.Button>();
             skipButton.targetGraphic = skipBackground;
-            ClickBindings.Add(skipButton, () =>
+            ClickBindings.Add(
+                skipButton,
+                () =>
             {
                 if (CanInteract)
                     SkipRequested?.Invoke();
@@ -505,7 +507,9 @@ namespace ShuffleCats.UI.UIHandlers
             _continueButton = continueRect.gameObject.AddComponent<UnityEngine.UI.Button>();
             _continueButton.targetGraphic = continueBackground;
             _continueButton.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
-            ClickBindings.Add(_continueButton, () =>
+            ClickBindings.Add(
+                _continueButton,
+                () =>
             {
                 if (_continueButton.interactable && CanInteract)
                     ContinueRequested?.Invoke();
@@ -536,6 +540,14 @@ namespace ShuffleCats.UI.UIHandlers
             LocalizationBinder.Set(_continueLabel, _continueKey);
             _title.enableAutoSizing = false;
             _body.enableAutoSizing = false;
+        }
+
+        private Camera GetUICamera()
+        {
+            if (_canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+                return null;
+
+            return _canvas.worldCamera;
         }
 
         private bool TryGetSpriteRect(SpriteRenderer renderer, out Rect result)
@@ -587,7 +599,11 @@ namespace ShuffleCats.UI.UIHandlers
                 if (screen.z <= 0)
                     return false;
 
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, screen, UICamera, out Vector2 local);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _root,
+                    screen,
+                    GetUICamera(),
+                    out Vector2 local);
                 min = Vector2.Min(min, local);
                 max = Vector2.Max(max, local);
             }
@@ -610,7 +626,10 @@ namespace ShuffleCats.UI.UIHandlers
             _safeRoot.GetWorldCorners(Corners);
             Vector2 min = _root.InverseTransformPoint(Corners[0]);
             Vector2 max = _root.InverseTransformPoint(Corners[2]);
-            return Rect.MinMaxRect(min.x + safeAreaPadding, min.y + safeAreaPadding, max.x - safeAreaPadding,
+            return Rect.MinMaxRect(
+                min.x + safeAreaPadding,
+                min.y + safeAreaPadding,
+                max.x - safeAreaPadding,
                 max.y - safeAreaPadding);
         }
 
@@ -640,23 +659,32 @@ namespace ShuffleCats.UI.UIHandlers
             Card.sizeDelta = placement.size;
             Card.anchoredPosition = placement.center;
             float textWidth = width - CardTextPadding;
-            Place(_progress.rectTransform, new Vector2(CardSideInset, -progressTop),
+            Place(
+                _progress.rectTransform,
+                new Vector2(CardSideInset, -progressTop),
                 new Vector2(width - progressRightReserve, progressHeight));
-            Place(_skip.transform.parent as RectTransform, new Vector2(width - skipRightOffset, -skipTop),
+            Place(
+                _skip.transform.parent as RectTransform,
+                new Vector2(width - skipRightOffset, -skipTop),
                 new Vector2(skipWidth, skipHeight));
             Place(_title.rectTransform, new Vector2(CardSideInset, -titleTop), new Vector2(textWidth, titleHeight));
-            Place(_body.rectTransform, new Vector2(CardSideInset, -titleTop - titleBodyGap - titleHeight),
+            Place(
+                _body.rectTransform,
+                new Vector2(CardSideInset, -titleTop - titleBodyGap - titleHeight),
                 new Vector2(textWidth, bodyHeight));
-            Place((RectTransform)_continueButton.transform,
+            Place(
+                (RectTransform)_continueButton.transform,
                 new Vector2(CardSideInset, -height + continueBottomInset + continueHeight),
                 new Vector2(textWidth, continueHeight));
 
             if (Holes.Count > 0)
             {
                 Vector2 focus = Holes[0].center;
-                var right = new Rect(focus + new Vector2(0, -handBoundsVerticalOffset),
+                var right = new Rect(
+                    focus + new Vector2(0, -handBoundsVerticalOffset),
                     new Vector2(handBoundsWidth, handBoundsHeight));
-                var left = new Rect(focus + new Vector2(-handBoundsWidth, -handBoundsVerticalOffset),
+                var left = new Rect(
+                    focus + new Vector2(-handBoundsWidth, -handBoundsVerticalOffset),
                     new Vector2(handBoundsWidth, handBoundsHeight));
                 float rightCost = (right.width * right.height) - CalculateOverlapArea(right, _root.rect);
                 float leftCost = (left.width * left.height) - CalculateOverlapArea(left, _root.rect);
@@ -700,11 +728,16 @@ namespace ShuffleCats.UI.UIHandlers
                     cats.Add(bounds);
             }
 
-            foreach (float requestedWidth in new[] { widest, wideCardWidth, mediumCardWidth, compactCardWidth,
-                minimumCardWidth })
+            foreach (float requestedWidth in new[]
+            {
+                widest, wideCardWidth, mediumCardWidth, compactCardWidth,
+                minimumCardWidth,
+            })
             {
                 float width = Mathf.Min(widest, requestedWidth);
-                float height = headerPadding + _title.GetPreferredValues(_title.text, width - CardTextPadding,
+                float height = headerPadding + _title.GetPreferredValues(
+                    _title.text,
+                    width - CardTextPadding,
                     0).y
                     + _body.GetPreferredValues(_body.text, width - CardTextPadding, 0).y;
                 float footerHeight;
@@ -780,7 +813,11 @@ namespace ShuffleCats.UI.UIHandlers
                 && (_continueButton.gameObject.activeSelf == false || _continueButton.interactable == false))
                 return false;
 
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, data.position, UICamera, out Vector2 local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                _root,
+                data.position,
+                GetUICamera(),
+                out Vector2 local);
 
             foreach (Rect hole in Holes)
             {

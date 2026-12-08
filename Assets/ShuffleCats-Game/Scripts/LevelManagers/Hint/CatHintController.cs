@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Audio;
 using ShuffleCats.Car.Parking;
 using ShuffleCats.Car.Subscribers;
@@ -11,14 +10,13 @@ using ShuffleCats.Stations;
 using ShuffleCats.Tracks;
 using ShuffleCats.UI.UIHandlers;
 using ShuffleCats.Yandex;
+using UnityEngine;
 
 namespace ShuffleCats.LevelManagers.Hint
 {
     [DefaultExecutionOrder(220)]
     public sealed class CatHintController : MonoBehaviour, IAudioConsumer
     {
-        public IGameAudio GameAudio { private get; set; }
-
         private readonly List<Subscriber> TrackOrder = new List<Subscriber>();
         [SerializeField]
         [Min(1f)]
@@ -50,173 +48,11 @@ namespace ShuffleCats.LevelManagers.Hint
         private int _revision;
         private bool _pendingRequest;
 
+        public IGameAudio GameAudio { private get; set; }
+
         public bool TutorialActive { get; set; }
 
         public UnityEngine.UI.Button HintButton { get; private set; }
-
-        private void Update()
-        {
-            const float hintRetryDelaySeconds = 0.5f;
-
-            if (_cats == null)
-                return;
-
-            bool allowed = CanShowHints();
-            int waiting = 0;
-
-            for (int i = 0; i < _cats.Count; i++)
-            {
-                Subscriber cat = _cats[i];
-                if (cat == null || cat.gameObject.activeInHierarchy == false)
-                    continue;
-
-                if (cat.Parking.isActiveAndEnabled && cat.Parking.IsAtBorderCell == false)
-                    waiting++;
-
-                if (cat.IsOnTrack && TrackOrder.Contains(cat) == false)
-                    TrackOrder.Add(cat);
-            }
-
-            HintButton.gameObject.SetActive(true);
-            HintButton.interactable = HintSettings.Enabled;
-
-            if (allowed == false || waiting == 0)
-            {
-                ClearHint();
-                _pendingRequest = false;
-                _idle = 0;
-                _feedback.gameObject.SetActive(false);
-                return;
-            }
-
-            bool inputStarted = Input.anyKeyDown || Input.GetMouseButtonDown(0) || HasNewTouch();
-            if (inputStarted && _requestedFrame != Time.frameCount)
-            {
-                ClearHint();
-                _pendingRequest = false;
-                _idle = 0;
-                _feedback.gameObject.SetActive(false);
-            }
-
-            _idle += Time.deltaTime;
-            _feedback.gameObject.SetActive(Time.unscaledTime < _feedbackUntil);
-
-            if (_suggestion != null)
-            {
-                if (_suggestion.Parking.isActiveAndEnabled == false || _suggestion.Parking.IsMoving ||
-                    _suggestion.Parking.IsAtBorderCell || Time.time - _shownAt >= _highlightSeconds ||
-                    CalculateRevision() != _revision)
-                {
-                    ClearHint();
-                    _idle = 0;
-                }
-
-                return;
-            }
-
-            if (_pendingRequest == false)
-            {
-                float idleThreshold = waiting == 1 ? _lastCatIdleSeconds : _idleSeconds;
-                if (_idle < idleThreshold)
-                    return;
-            }
-
-            if (Time.time < _nextAttempt)
-                return;
-
-            _nextAttempt = Time.time + hintRetryDelaySeconds;
-
-            if (_parking.HasMovingCars || _track.HasAvailableSlot() == false || IsInTransition())
-            {
-                if (_pendingRequest)
-                    ShowFeedback("Wait for the cats…");
-
-                return;
-            }
-
-            Subscriber next = ChooseCat();
-
-            if (next != null)
-            {
-                _suggestion = next;
-                _shownAt = Time.time;
-                _revision = CalculateRevision();
-                _highlight.gameObject.SetActive(true);
-                _feedbackUntil = 0;
-            }
-            else if (_pendingRequest)
-            {
-                ShowFeedback("No clear hint — try another approach");
-            }
-
-            _pendingRequest = false;
-            _idle = 0;
-        }
-
-        private void LateUpdate()
-        {
-            const float pulseFrequencyMultiplier = 1.5f;
-            const float fadeOutSeconds = 0.4f;
-            const float minimumPulseOpacity = 0.8f;
-            const float fadeInSeconds = 0.2f;
-            const float pulseOpacityRange = 0.2f;
-
-            if (_suggestion == null || _highlight.gameObject.activeSelf == false)
-                return;
-
-            Camera camera = Camera.main;
-
-            if (camera == null)
-                return;
-
-            float age = Time.time - _shownAt;
-            float pulse = 0.5f + (0.5f * Mathf.Sin(age * Mathf.PI * pulseFrequencyMultiplier));
-            _highlightGraphic.Follow(_suggestion.CatSprite, camera, _canvas, age);
-            _highlightGroup.alpha = Mathf.Clamp01(age / fadeInSeconds)
-                * Mathf.Clamp01((_highlightSeconds - age) / fadeOutSeconds) * (minimumPulseOpacity
-                + (pulseOpacityRange * pulse));
-        }
-
-        private void OnEnable()
-        {
-            if (HintButton != null)
-                HintButton.onClick.AddListener(OnHintClicked);
-        }
-
-        private void OnDisable()
-        {
-            ClearHint();
-
-            if (HintButton != null)
-            {
-                HintButton.onClick.RemoveListener(OnHintClicked);
-                HintButton.gameObject.SetActive(false);
-            }
-
-            if (_feedback != null)
-                _feedback.gameObject.SetActive(false);
-        }
-
-        private void OnDestroy() => ReleaseControls();
-
-        private void ReleaseControls()
-        {
-            if (HintButton != null)
-            {
-                if (_canvas != null && _canvas.TryGetComponent(out ResponsiveGameUI responsive))
-                    responsive.UnregisterHintButton((RectTransform)HintButton.transform);
-
-                HintButton.onClick.RemoveListener(OnHintClicked);
-                HintButton.gameObject.SetActive(false);
-                Destroy(HintButton.gameObject);
-            }
-
-            if (_highlight != null)
-                Destroy(_highlight.gameObject);
-
-            if (_feedback != null)
-                Destroy(_feedback.gameObject);
-        }
 
         public void Initialize(
             IReadOnlyList<Subscriber> cats,
@@ -328,7 +164,7 @@ namespace ShuffleCats.LevelManagers.Hint
 
         public Subscriber SuggestTutorialCat()
         {
-            if (_cats == null || _parking.HasMovingCars || _track.HasAvailableSlot() == false || IsInTransition())
+            if (_cats == null || _parking.HasMovingCars() || _track.HasAvailableSlot() == false || IsInTransition())
                 return null;
 
             return ChooseCat();
@@ -343,6 +179,170 @@ namespace ShuffleCats.LevelManagers.Hint
             }
 
             return false;
+        }
+
+        private void Update()
+        {
+            const float hintRetryDelaySeconds = 0.5f;
+
+            if (_cats == null)
+                return;
+
+            bool allowed = CanShowHints();
+            int waiting = 0;
+
+            for (int i = 0; i < _cats.Count; i++)
+            {
+                Subscriber cat = _cats[i];
+                if (cat == null || cat.gameObject.activeInHierarchy == false)
+                    continue;
+
+                if (cat.Parking.isActiveAndEnabled && cat.Parking.IsAtBorderCell == false)
+                    waiting++;
+
+                if (cat.IsOnTrack && TrackOrder.Contains(cat) == false)
+                    TrackOrder.Add(cat);
+            }
+
+            HintButton.gameObject.SetActive(true);
+            HintButton.interactable = HintSettings.Enabled;
+
+            if (allowed == false || waiting == 0)
+            {
+                ClearHint();
+                _pendingRequest = false;
+                _idle = 0;
+                _feedback.gameObject.SetActive(false);
+                return;
+            }
+
+            bool inputStarted = Input.anyKeyDown || Input.GetMouseButtonDown(0) || HasNewTouch();
+            if (inputStarted && _requestedFrame != Time.frameCount)
+            {
+                ClearHint();
+                _pendingRequest = false;
+                _idle = 0;
+                _feedback.gameObject.SetActive(false);
+            }
+
+            _idle += Time.deltaTime;
+            _feedback.gameObject.SetActive(Time.unscaledTime < _feedbackUntil);
+
+            if (_suggestion != null)
+            {
+                if (_suggestion.Parking.isActiveAndEnabled == false || _suggestion.Parking.IsMoving ||
+                    _suggestion.Parking.IsAtBorderCell || Time.time - _shownAt >= _highlightSeconds ||
+                    CalculateRevision() != _revision)
+                {
+                    ClearHint();
+                    _idle = 0;
+                }
+
+                return;
+            }
+
+            if (_pendingRequest == false)
+            {
+                float idleThreshold = waiting == 1 ? _lastCatIdleSeconds : _idleSeconds;
+                if (_idle < idleThreshold)
+                    return;
+            }
+
+            if (Time.time < _nextAttempt)
+                return;
+
+            _nextAttempt = Time.time + hintRetryDelaySeconds;
+
+            if (_parking.HasMovingCars() || _track.HasAvailableSlot() == false || IsInTransition())
+            {
+                if (_pendingRequest)
+                    ShowFeedback("Wait for the cats…");
+
+                return;
+            }
+
+            Subscriber next = ChooseCat();
+
+            if (next != null)
+            {
+                _suggestion = next;
+                _shownAt = Time.time;
+                _revision = CalculateRevision();
+                _highlight.gameObject.SetActive(true);
+                _feedbackUntil = 0;
+            }
+            else if (_pendingRequest)
+            {
+                ShowFeedback("No clear hint — try another approach");
+            }
+
+            _pendingRequest = false;
+            _idle = 0;
+        }
+
+        private void LateUpdate()
+        {
+            const float pulseFrequencyMultiplier = 1.5f;
+            const float fadeOutSeconds = 0.4f;
+            const float minimumPulseOpacity = 0.8f;
+            const float fadeInSeconds = 0.2f;
+            const float pulseOpacityRange = 0.2f;
+
+            if (_suggestion == null || _highlight.gameObject.activeSelf == false)
+                return;
+
+            Camera camera = Camera.main;
+
+            if (camera == null)
+                return;
+
+            float age = Time.time - _shownAt;
+            float pulse = 0.5f + (0.5f * Mathf.Sin(age * Mathf.PI * pulseFrequencyMultiplier));
+            _highlightGraphic.Follow(_suggestion.CatSprite, camera, _canvas, age);
+            _highlightGroup.alpha = Mathf.Clamp01(age / fadeInSeconds)
+                * Mathf.Clamp01((_highlightSeconds - age) / fadeOutSeconds) * (minimumPulseOpacity
+                + (pulseOpacityRange * pulse));
+        }
+
+        private void OnEnable()
+        {
+            if (HintButton != null)
+                HintButton.onClick.AddListener(OnHintClicked);
+        }
+
+        private void OnDisable()
+        {
+            ClearHint();
+
+            if (HintButton != null)
+            {
+                HintButton.onClick.RemoveListener(OnHintClicked);
+                HintButton.gameObject.SetActive(false);
+            }
+
+            if (_feedback != null)
+                _feedback.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy() => ReleaseControls();
+
+        private void ReleaseControls()
+        {
+            if (HintButton != null)
+            {
+                if (_canvas != null && _canvas.TryGetComponent(out ResponsiveGameUI responsive))
+                    responsive.UnregisterHintButton((RectTransform)HintButton.transform);
+
+                HintButton.onClick.RemoveListener(OnHintClicked);
+                HintButton.gameObject.SetActive(false);
+                Destroy(HintButton.gameObject);
+            }
+
+            if (_highlight != null)
+                Destroy(_highlight.gameObject);
+
+            if (_feedback != null)
+                Destroy(_feedback.gameObject);
         }
 
         private RectTransform CreateRect(string name, params System.Type[] components)

@@ -81,6 +81,44 @@ namespace ShuffleCats.LevelManagers.Hint
             return key.ToString();
         }
 
+        private static bool DropPassengers(HintRider rider, StationState[] stations, ref StationState station)
+        {
+            if (rider.Wrong.Count == 0 || (station.Count == 0 && !HasColorWithoutStation(rider.Wrong, stations)))
+                return false;
+
+            int color = station.Count > 0 ? station.Color : rider.Wrong[0];
+            int initialCount = station.Count;
+            for (int i = 0; i < rider.Wrong.Count && station.Count < station.Capacity;)
+            {
+                if (rider.Wrong[i] != color)
+                {
+                    i++;
+                    continue;
+                }
+
+                rider.Wrong.RemoveAt(i);
+                station.Color = color;
+                station.Count++;
+            }
+
+            return station.Count != initialCount;
+        }
+
+        private static bool HasColorWithoutStation(List<int> colors, StationState[] stations)
+        {
+            foreach (int color in colors)
+            {
+                bool hasStation = false;
+                for (int i = 0; i < stations.Length && !hasStation; i++)
+                    hasStation = stations[i].Count > 0 && stations[i].Color == color;
+
+                if (!hasStation)
+                    return true;
+            }
+
+            return false;
+        }
+
         private HintRider CreateRider(int index) => new HintRider
         {
             Index = index, Right = Cats[index].Right, Wrong = new List<int>(Cats[index].Wrong),
@@ -190,92 +228,11 @@ namespace ShuffleCats.LevelManagers.Hint
             while (changed);
         }
 
-        private static bool DropPassengers(HintRider rider, StationState[] stations, ref StationState station)
-        {
-            if (rider.Wrong.Count == 0 || station.Count == 0 && !HasColorWithoutStation(rider.Wrong, stations))
-                return false;
-
-            int color = station.Count > 0 ? station.Color : rider.Wrong[0];
-            int initialCount = station.Count;
-            for (int i = 0; i < rider.Wrong.Count && station.Count < station.Capacity;)
-            {
-                if (rider.Wrong[i] != color)
-                {
-                    i++;
-                    continue;
-                }
-
-                rider.Wrong.RemoveAt(i);
-                station.Color = color;
-                station.Count++;
-            }
-
-            return station.Count != initialCount;
-        }
-
-        private static bool HasColorWithoutStation(List<int> colors, StationState[] stations)
-        {
-            foreach (int color in colors)
-            {
-                bool hasStation = false;
-                for (int i = 0; i < stations.Length && !hasStation; i++)
-                    hasStation = stations[i].Count > 0 && stations[i].Color == color;
-
-                if (!hasStation)
-                    return true;
-            }
-
-            return false;
-        }
-
         public struct StationState
         {
             public int Color;
             public int Count;
             public int Capacity;
-        }
-    }
-
-    public sealed class HintCat
-    {
-        public int Color { get; set; }
-
-        public int Capacity { get; set; }
-
-        public int Right { get; set; }
-
-        public int[] Wrong { get; set; }
-
-        public ulong Blockers { get; set; }
-    }
-
-    internal sealed class HintRider
-    {
-        public int Index { get; set; }
-
-        public int Right { get; set; }
-
-        public List<int> Wrong { get; set; }
-
-        public HintRider Copy() => new HintRider { Index = Index, Right = Right, Wrong = new List<int>(Wrong) };
-    }
-
-    internal sealed class HintState
-    {
-        public ulong Parked { get; set; }
-
-        public List<HintRider> Active { get; } = new List<HintRider>();
-
-        public CatHintPlanner.StationState[] Stations { get; set; }
-
-        public HintState Copy()
-        {
-            var copy = new HintState { Parked = Parked, Stations = (CatHintPlanner.StationState[])Stations.Clone() };
-
-            foreach (HintRider rider in Active)
-                copy.Active.Add(rider.Copy());
-
-            return copy;
         }
     }
 }

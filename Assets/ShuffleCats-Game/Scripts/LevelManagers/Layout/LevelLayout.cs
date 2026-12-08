@@ -17,11 +17,11 @@ namespace ShuffleCats.LevelManagers.Layout
         [SerializeField] private int _maxCarsOnTrackCount = 0;
 
         [Header("Cats")]
-        [SerializeField] private List<CatPlacement> _cats = new ();
+        [SerializeField] private List<CatPlacement> _cats = new();
 
         [Tooltip("One flag per station in the base config, in the same order. " +
                 "Empty means all base stations are active.")]
-        [SerializeField] private List<bool> _activeStations = new ();
+        [SerializeField] private List<bool> _activeStations = new();
 
         public int LevelNumber => _levelNumber;
 

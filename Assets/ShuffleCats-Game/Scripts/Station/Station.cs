@@ -1,18 +1,18 @@
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
 using ShuffleCats.Car.Sorting;
 using ShuffleCats.Passengers;
 using ShuffleCats.Sorting;
+using UnityEngine;
 
 namespace ShuffleCats.Stations
 {
     public class Station : MonoBehaviour
     {
+        private readonly SeatTracker Seats = new();
+
         [SerializeField] private SpriteRenderer _model;
         [SerializeField] private List<Transform> _holdPoints;
-
-        private readonly SeatTracker Seats = new ();
         private List<Passenger> _passengers;
         private SorterCar _currentSorterCar;
         private Transform _presentation;
@@ -21,6 +21,8 @@ namespace ShuffleCats.Stations
         public CatColor CatColor { get; private set; }
 
         public SpriteRenderer ThemeTarget => _model;
+
+        public int PassengerCount => _passengers.Count;
 
         public void SetPortraitPresentation(bool isPortraitActive)
         {
@@ -66,7 +68,7 @@ namespace ShuffleCats.Stations
 
         public void Initialize()
         {
-            _passengers = new ();
+            _passengers = new();
             Seats.Initialize(null, _holdPoints);
             SetColor(CatColor.Uncolored);
             ClearCurrentCar();
@@ -102,7 +104,7 @@ namespace ShuffleCats.Stations
 
         public List<Passenger> GetPickupPassengers(CatColor catColor, int seatsCount)
         {
-            List<Passenger> pickPassengers = new ();
+            List<Passenger> pickPassengers = new();
 
             if (_passengers.Count == 0 || seatsCount == 0)
                 return pickPassengers;
@@ -128,8 +130,6 @@ namespace ShuffleCats.Stations
             _currentSorterCar = null;
         }
 
-        public int PassengerCount => _passengers.Count;
-
         private void OnDrawGizmos()
         {
             const float seatGizmoRadius = 0.15f;
@@ -153,7 +153,7 @@ namespace ShuffleCats.Stations
 
         private List<Passenger> GetPassengersByColor(CatColor catColor, int count)
         {
-            List<Passenger> passengers = new ();
+            List<Passenger> passengers = new();
 
             List<Passenger> temporary = _passengers.FindAll(
                 passenger => passenger.CatColor == catColor).ToList();

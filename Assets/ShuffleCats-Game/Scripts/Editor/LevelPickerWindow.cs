@@ -1,9 +1,9 @@
+using ShuffleCats.GameManagers;
+using ShuffleCats.LevelManagers.Layout;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
-using ShuffleCats.GameManagers;
-using ShuffleCats.LevelManagers.Layout;
 
 namespace ShuffleCats.EditorTools
 {

@@ -1,7 +1,7 @@
 using System;
+using ShuffleCats.Yandex;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using ShuffleCats.Yandex;
 
 namespace ShuffleCats.Car.Input
 {

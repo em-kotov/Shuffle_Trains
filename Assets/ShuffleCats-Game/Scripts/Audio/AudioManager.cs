@@ -1,6 +1,6 @@
-using UnityEngine;
 using ShuffleCats.GameManagers;
 using ShuffleCats.Yandex;
+using UnityEngine;
 
 namespace ShuffleCats.Audio
 {
@@ -25,10 +25,13 @@ namespace ShuffleCats.Audio
         private bool _wasPlaying;
         private bool _isMuted;
 
-
         public float MusicVolume
         {
-            get => Mathf.Clamp01(PlayerPrefs.GetFloat(SaveKeys.MusicVolume, DefaultVolume));
+            get
+            {
+                return Mathf.Clamp01(PlayerPrefs.GetFloat(SaveKeys.MusicVolume, DefaultVolume));
+            }
+
             set
             {
                 PlayerPrefs.SetFloat(SaveKeys.MusicVolume, Mathf.Clamp01(value));
@@ -39,7 +42,11 @@ namespace ShuffleCats.Audio
 
         public float SfxVolume
         {
-            get => Mathf.Clamp01(PlayerPrefs.GetFloat(SaveKeys.SfxVolume, DefaultVolume));
+            get
+            {
+                return Mathf.Clamp01(PlayerPrefs.GetFloat(SaveKeys.SfxVolume, DefaultVolume));
+            }
+
             set
             {
                 PlayerPrefs.SetFloat(SaveKeys.SfxVolume, Mathf.Clamp01(value));
@@ -50,7 +57,11 @@ namespace ShuffleCats.Audio
 
         public bool MusicOn
         {
-            get => PlayerPrefs.GetInt(SaveKeys.Music, 1) == 1;
+            get
+            {
+                return PlayerPrefs.GetInt(SaveKeys.Music, 1) == 1;
+            }
+
             set
             {
                 int enabledValue;
@@ -72,7 +83,11 @@ namespace ShuffleCats.Audio
 
         public bool SfxOn
         {
-            get => PlayerPrefs.GetInt(SaveKeys.Sfx, 1) == 1;
+            get
+            {
+                return PlayerPrefs.GetInt(SaveKeys.Sfx, 1) == 1;
+            }
+
             set
             {
                 int enabledValue;
@@ -91,37 +106,6 @@ namespace ShuffleCats.Audio
                 ApplySfx();
             }
         }
-
-        private void Awake()
-        {
-            YandexSdk.AudioPauseChanged += OnAudioPauseChanged;
-            _isMuted = YandexSdk.IsAudioPaused;
-
-            if (_musicSource != null)
-            {
-                _musicSource.ignoreListenerVolume = true;
-                _musicSource.loop = false;
-            }
-
-            ApplyMusic();
-            ApplySfx();
-        }
-
-        private void Update()
-        {
-            if (_isMuted == false && _musicSource != null && MusicOn && _wasPlaying && _musicSource.isPlaying == false)
-            {
-                _currentTrackIndex = (_currentTrackIndex + 1) % _musicClips.Length;
-                PlayCurrentTrack();
-            }
-        }
-
-        private void Start()
-        {
-            ApplyMusic();
-        }
-
-        private void OnDestroy() => YandexSdk.AudioPauseChanged -= OnAudioPauseChanged;
 
         public void PlayMeow()
         {
@@ -176,6 +160,37 @@ namespace ShuffleCats.Audio
         public void PlayWin() => PlaySfx(_winClip);
 
         public void PlayCoinBonus() => PlaySfx(_coinBonusClip);
+
+        private void Awake()
+        {
+            YandexSdk.AudioPauseChanged += OnAudioPauseChanged;
+            _isMuted = YandexSdk.IsAudioPaused;
+
+            if (_musicSource != null)
+            {
+                _musicSource.ignoreListenerVolume = true;
+                _musicSource.loop = false;
+            }
+
+            ApplyMusic();
+            ApplySfx();
+        }
+
+        private void Update()
+        {
+            if (_isMuted == false && _musicSource != null && MusicOn && _wasPlaying && _musicSource.isPlaying == false)
+            {
+                _currentTrackIndex = (_currentTrackIndex + 1) % _musicClips.Length;
+                PlayCurrentTrack();
+            }
+        }
+
+        private void Start()
+        {
+            ApplyMusic();
+        }
+
+        private void OnDestroy() => YandexSdk.AudioPauseChanged -= OnAudioPauseChanged;
 
         private void PlaySfx(AudioClip clip)
         {

@@ -1,37 +1,21 @@
-using UnityEngine;
 using ShuffleCats.Audio;
 using ShuffleCats.GameManagers;
 using ShuffleCats.UI.UIHandlers;
+using UnityEngine;
 
 namespace ShuffleCats.Wallets
 {
     public class Wallet : MonoBehaviour, ILevelWallet, IAudioConsumer
     {
-        public IGameAudio GameAudio { private get; set; }
-
         private WalletUI _walletUI;
         private int _levelCarBonus;
         private int _levelWinBonus;
         private int _levelBalance;
         private int _defaultBalance = 0;
 
+        public IGameAudio GameAudio { private get; set; }
+
         public int Balance { get; private set; }
-
-        private void Awake()
-        {
-            DontDestroyOnLoad(gameObject);
-            Balance = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
-        }
-
-        private void OnEnable() => LocalSave.Restored += OnSaveRestored;
-
-        private void OnDisable() => LocalSave.Restored -= OnSaveRestored;
-
-        private void OnSaveRestored()
-        {
-            Balance = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
-            ShowCurrent();
-        }
 
         public bool TrySpend(int amount)
         {
@@ -72,6 +56,22 @@ namespace ShuffleCats.Wallets
         {
             AddToLevelBalance(_levelWinBonus);
             AddToCurrent();
+            ShowCurrent();
+        }
+
+        private void Awake()
+        {
+            DontDestroyOnLoad(gameObject);
+            Balance = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
+        }
+
+        private void OnEnable() => LocalSave.Restored += OnSaveRestored;
+
+        private void OnDisable() => LocalSave.Restored -= OnSaveRestored;
+
+        private void OnSaveRestored()
+        {
+            Balance = PlayerPrefs.GetInt(SaveKeys.Money, _defaultBalance);
             ShowCurrent();
         }
 

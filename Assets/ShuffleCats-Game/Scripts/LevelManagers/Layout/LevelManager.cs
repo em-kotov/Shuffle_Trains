@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
-using UnityEngine;
-using UnityEngine.Splines;
 using ShuffleCats.Car.Subscribers;
 using ShuffleCats.GameManagers;
 using ShuffleCats.LevelManagers.Hint;
@@ -16,11 +13,16 @@ using ShuffleCats.Themes;
 using ShuffleCats.Tracks;
 using ShuffleCats.UI.UIHandlers;
 using ShuffleCats.Wallets;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Splines;
 
 namespace ShuffleCats.LevelManagers.Layout
 {
     public class LevelManager : MonoBehaviour
     {
+        private readonly SorterRegistrator SorterRegistry = new();
+
         [Header("Level")]
         [SerializeField] private int _levelNumber;
         [SerializeField] private int _levelWinBonus;
@@ -72,8 +74,6 @@ namespace ShuffleCats.LevelManagers.Layout
                 "Leave empty for the real game; assign one to test a specific level.")]
         [SerializeField] private LevelLayout _levelLayout;
         [SerializeField] private LevelBuilder _levelBuilder;
-
-        private readonly SorterRegistrator SorterRegistry = new ();
         private ILevelWallet _wallet;
 
         private bool HasManualLayout
@@ -88,6 +88,8 @@ namespace ShuffleCats.LevelManagers.Layout
                 return _levelLayout != null;
             }
         }
+
+        public void BindWallet(ILevelWallet wallet) => _wallet = wallet;
 
         private void Awake()
         {
@@ -179,8 +181,6 @@ namespace ShuffleCats.LevelManagers.Layout
 
             _autoWin.LevelCompleted += OnWinLevel;
         }
-
-        public void BindWallet(ILevelWallet wallet) => _wallet = wallet;
 
         private void Start()
         {
@@ -306,7 +306,7 @@ namespace ShuffleCats.LevelManagers.Layout
         private void ApplyStationMask(LevelLayout layout)
         {
             List<Station> sceneStations = _stations;
-            List<Station> active = new ();
+            List<Station> active = new();
             bool hasMask = layout != null && layout.ActiveStations.Count > 0;
 
             for (int i = 0; i < sceneStations.Count; i++)

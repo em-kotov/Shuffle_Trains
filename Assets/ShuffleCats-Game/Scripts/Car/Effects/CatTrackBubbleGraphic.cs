@@ -60,7 +60,7 @@ namespace ShuffleCats.Car.Effects
             SetVerticesDirty();
         }
 
-        protected override void OnPopulateMesh(VertexHelper mesh)
+        protected override void OnPopulateMesh(VertexHelper vh)
         {
             const float outlineWidth = 3.4f;
             const int highlightPointCount = 15;
@@ -69,7 +69,7 @@ namespace ShuffleCats.Car.Effects
             const float highlightEndAngle = 2.45f;
             const float highlightStrokeWidth = 2.8f;
 
-            mesh.Clear();
+            vh.Clear();
 
             _outlineCount = 0;
             AddCurve(new Vector2(34, 34), new Vector2(17, 43), new Vector2(16, 64), new Vector2(29, 78));
@@ -80,8 +80,8 @@ namespace ShuffleCats.Car.Effects
             AddCurve(new Vector2(26, 10), new Vector2(24, 9), new Vector2(23, 11), new Vector2(25, 15));
             AddCurve(new Vector2(25, 15), new Vector2(29, 22), new Vector2(32, 28), new Vector2(34, 34));
 
-            Fill(mesh, new Vector2(0, -3f), new Color32(110, 86, 76, 20), new Color32(110, 86, 76, 20));
-            Stroke(mesh, OutlinePoints, _outlineCount, true, 6f, new Color32(110, 86, 76, 12), new Vector2(0, -3f));
+            Fill(vh, new Vector2(0, -3f), new Color32(110, 86, 76, 20), new Color32(110, 86, 76, 20));
+            Stroke(vh, OutlinePoints, _outlineCount, true, 6f, new Color32(110, 86, 76, 12), new Vector2(0, -3f));
             Color bottom = _state switch
             {
                 CatTrackIndicator.IndicatorState.Ready => new Color32(222, 243, 218, 255),
@@ -90,8 +90,8 @@ namespace ShuffleCats.Car.Effects
                 _ => new Color32(255, 224, 198, 255),
             };
 
-            Fill(mesh, Vector2.zero, bottom, new Color32(255, 253, 241, 255));
-            Stroke(mesh, OutlinePoints, _outlineCount, true, outlineWidth, Outline, Vector2.zero);
+            Fill(vh, Vector2.zero, bottom, new Color32(255, 253, 241, 255));
+            Stroke(vh, OutlinePoints, _outlineCount, true, outlineWidth, Outline, Vector2.zero);
 
             for (int i = 0; i < highlightPointCount; i++)
             {
@@ -99,29 +99,35 @@ namespace ShuffleCats.Car.Effects
                 Ink[i] = new Vector2(70f + (Mathf.Cos(angle) * 37f), 58f + (Mathf.Sin(angle) * 25f));
             }
 
-            Stroke(mesh, Ink, highlightPointCount, false, highlightStrokeWidth, new Color(1f, 1f, 1f, 0.8f),
+            Stroke(
+                vh,
+                Ink,
+                highlightPointCount,
+                false,
+                highlightStrokeWidth,
+                new Color(1f, 1f, 1f, 0.8f),
                 Vector2.zero);
 
             switch (_state)
             {
                 case CatTrackIndicator.IndicatorState.Ready:
-                    DrawReadyMark(mesh);
+                    DrawReadyMark(vh);
                     break;
 
                 case CatTrackIndicator.IndicatorState.Exiting:
-                    DrawExitReaction(mesh);
+                    DrawExitReaction(vh);
                     break;
 
                 case CatTrackIndicator.IndicatorState.Bumped:
-                    DrawBump(mesh);
+                    DrawBump(vh);
                     break;
 
                 case CatTrackIndicator.IndicatorState.Waiting:
-                    DrawWaitingDots(mesh);
+                    DrawWaitingDots(vh);
                     break;
 
                 default:
-                    DrawIdleCoil(mesh);
+                    DrawIdleCoil(vh);
                     break;
             }
         }
@@ -240,7 +246,8 @@ namespace ShuffleCats.Car.Effects
                     break;
 
                 default:
-                    Vector2 bounce = new Vector2(0f,
+                    Vector2 bounce = new Vector2(
+                        0f,
                         (Mathf.Sin(_animation * animationFrequency) * bounceAmplitude) - bounceOffset);
                     int count = BuildRoundedShape(Thumb, bounce);
                     FillShape(
@@ -267,6 +274,7 @@ namespace ShuffleCats.Car.Effects
                         Ink[1] = new Vector2(85, 49 + (i * 8)) + bounce;
                         Stroke(mesh, Ink, 2, false, 1.5f, HoneyEdge, Vector2.zero);
                     }
+
                     break;
             }
         }

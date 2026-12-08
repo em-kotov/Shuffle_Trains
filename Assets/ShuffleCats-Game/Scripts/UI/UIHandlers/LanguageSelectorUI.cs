@@ -1,17 +1,18 @@
-using TMPro;
-using UnityEngine;
 using System;
 using System.Collections.Generic;
-using UnityEngine.Localization.Settings;
 using ShuffleCats.Languages;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Localization.Settings;
 
 namespace ShuffleCats.UI.UIHandlers
 {
     public sealed class LanguageSelectorUI : MonoBehaviour
     {
-        private readonly ButtonClickBindings ClickBindings = new ();
         private static readonly Color Ink = new Color32(92, 62, 47, 255);
-        private readonly List<(string Code, LanguageCardGraphic Face, GameObject Check)> Cards = new ();
+
+        private readonly ButtonClickBindings ClickBindings = new();
+        private readonly List<(string Code, LanguageCardGraphic Face, GameObject Check)> Cards = new();
         private TMP_FontAsset _font;
 
         public static void Attach(Transform panel, Action playClick)
@@ -20,7 +21,10 @@ namespace ShuffleCats.UI.UIHandlers
                 return;
 
             var root = UIRectFactory.CreateCentered(
-                "LanguageSelector", panel, new Vector2(0, -59), new Vector2(310, 102));
+                "LanguageSelector",
+                panel,
+                new Vector2(0, -59),
+                new Vector2(310, 102));
             root.gameObject.AddComponent<LanguageSelectorUI>().Build(panel, playClick);
         }
 
@@ -110,7 +114,12 @@ namespace ShuffleCats.UI.UIHandlers
 
             var backing = UIRectFactory.CreateCentered("Inset", transform, Vector2.zero, new Vector2(310, 102));
             CreateCard(backing, new Color32(249, 235, 208, 255)).Radius = 12;
-            var title = CreateLabel("Title", transform, "LANGUAGE", new Vector2(0, 32), new Vector2(280, 24),
+            var title = CreateLabel(
+                "Title",
+                transform,
+                "LANGUAGE",
+                new Vector2(0, 32),
+                new Vector2(280, 24),
                 labelFontSize);
             title.alignment = TextAlignmentOptions.MidlineLeft;
             LocalizationBinder.Set(title, "LANGUAGE");
@@ -122,7 +131,7 @@ namespace ShuffleCats.UI.UIHandlers
             {
                 var locale = i == 0 ? null : locales[i - 1];
                 string code = locale == null ? Localization.Auto : locale.Identifier.Code;
-                var position = new Vector2((i - (cardCount - 1) * 0.5f) * spacing, cardY);
+                var position = new Vector2((i - ((cardCount - 1) * 0.5f)) * spacing, cardY);
                 var rect = UIRectFactory.CreateCentered(code, transform, position, new Vector2(64, 58));
                 rect.localScale = Vector3.one * (spacing / cardSpacing);
                 LanguageCardGraphic.AddShadow(rect);
@@ -133,7 +142,9 @@ namespace ShuffleCats.UI.UIHandlers
                 colors.highlightedColor = new Color(1, 0.96f, 0.84f);
                 colors.pressedColor = new Color(0.84f, 0.9f, 0.73f);
                 button.colors = colors;
-                ClickBindings.Add(button, () =>
+                ClickBindings.Add(
+                    button,
+                    () =>
                 {
                     playClick();
                     Localization.Select(code);
@@ -150,13 +161,22 @@ namespace ShuffleCats.UI.UIHandlers
                     flag.gameObject.AddComponent<LanguageFlagGraphic>().Code = code;
                     flag.GetComponent<LanguageFlagGraphic>().raycastTarget = false;
                     var culture = locale.Identifier.CultureInfo;
-                    string name = culture == null ? locale.LocaleName
+                    string name = culture == null
+                        ? locale.LocaleName
                         : culture.TextInfo.ToTitleCase(culture.NativeName);
-                    CreateLabel("Name", rect, name, new Vector2(0, -languageNameVerticalOffset),
-                        new Vector2(60, 18), 12);
+                    CreateLabel(
+                        "Name",
+                        rect,
+                        name,
+                        new Vector2(0, -languageNameVerticalOffset),
+                        new Vector2(60, 18),
+                        12);
                 }
 
-                var check = UIRectFactory.CreateCentered("Selected", rect, new Vector2(24, 23),
+                var check = UIRectFactory.CreateCentered(
+                    "Selected",
+                    rect,
+                    new Vector2(24, 23),
                     new Vector2(checkmarkSize, checkmarkSize));
                 var checkSprite = panel.Find("MusicToggle/Background/Checkmark")?.GetComponent<UnityEngine.UI.Image>();
                 var checkImage = check.gameObject.AddComponent<UnityEngine.UI.Image>();
@@ -216,11 +236,19 @@ namespace ShuffleCats.UI.UIHandlers
             return image;
         }
 
-        private TMP_Text CreateLabel(string name, Transform parent, string text, Vector2 position, Vector2 size,
+        private TMP_Text CreateLabel(
+            string name,
+            Transform parent,
+            string text,
+            Vector2 position,
+            Vector2 size,
             float fontSize)
         {
             var label = UIRectFactory.CreateCentered(
-                name, parent, position, size).gameObject.AddComponent<TextMeshProUGUI>();
+                name,
+                parent,
+                position,
+                size).gameObject.AddComponent<TextMeshProUGUI>();
             label.font = _font;
             label.text = text;
             label.fontSize = fontSize;

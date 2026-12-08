@@ -1,20 +1,11 @@
 using System;
-using UnityEngine;
 using ShuffleCats.GameManagers;
+using UnityEngine;
 
 namespace ShuffleCats.Yandex
 {
     public sealed class CloudSave
     {
-        private enum SyncState
-        {
-            NotStarted,
-            Loading,
-            WaitingToRetryLoad,
-            Ready,
-            Writing
-        }
-
         private const float SecondsBetweenPushes = 3f;
         private const float RetryDelaySeconds = 30f;
         private const float RequestTimeoutSeconds = 15f;
@@ -25,6 +16,15 @@ namespace ShuffleCats.Yandex
         private float _lastPushTime = float.NegativeInfinity;
         private int _requestId;
         private Action _loadCallback;
+
+        private enum SyncState
+        {
+            NotStarted,
+            Loading,
+            WaitingToRetryLoad,
+            Ready,
+            Writing,
+        }
 
         public void Load(Action onLoaded)
         {
@@ -37,13 +37,6 @@ namespace ShuffleCats.Yandex
             _loadCallback += onLoaded;
             if (_state == SyncState.NotStarted)
                 StartLoad();
-        }
-
-        private void StartLoad()
-        {
-            _state = SyncState.Loading;
-            _deadline = Time.unscaledTime + RequestTimeoutSeconds;
-            YandexSdk.LoadData(++_requestId);
         }
 
         public void OnUploadRequested() => _dirty = true;
@@ -75,15 +68,6 @@ namespace ShuffleCats.Yandex
             }
         }
 
-        private void StartWrite(float now)
-        {
-            _dirty = false;
-            _lastPushTime = now;
-            _deadline = now + RequestTimeoutSeconds;
-            _state = SyncState.Writing;
-            YandexSdk.SaveData(++_requestId, JsonUtility.ToJson(SaveSnapshot.ReadFromLocal()));
-        }
-
         internal void OnWriteCompleted(int requestId, bool saved)
         {
             if (requestId < _requestId && saved)
@@ -112,6 +96,22 @@ namespace ShuffleCats.Yandex
             Action callback = _loadCallback;
             _loadCallback = null;
             callback?.Invoke();
+        }
+
+        private void StartLoad()
+        {
+            _state = SyncState.Loading;
+            _deadline = Time.unscaledTime + RequestTimeoutSeconds;
+            YandexSdk.LoadData(++_requestId);
+        }
+
+        private void StartWrite(float now)
+        {
+            _dirty = false;
+            _lastPushTime = now;
+            _deadline = now + RequestTimeoutSeconds;
+            _state = SyncState.Writing;
+            YandexSdk.SaveData(++_requestId, JsonUtility.ToJson(SaveSnapshot.ReadFromLocal()));
         }
 
         private bool ApplyIfNewer(string json)

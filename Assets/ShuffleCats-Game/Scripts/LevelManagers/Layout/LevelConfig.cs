@@ -30,7 +30,7 @@ namespace ShuffleCats.LevelManagers.Layout
         [SerializeField] private float _searchMax = 1f;
 
         [Header("Layout")]
-        [SerializeField] private List<CatPlacement> _cats = new ();
+        [SerializeField] private List<CatPlacement> _cats = new();
 
         public int LevelNumber => _levelNumber;
 

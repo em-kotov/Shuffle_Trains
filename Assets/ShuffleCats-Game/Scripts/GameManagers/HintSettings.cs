@@ -9,14 +9,18 @@ namespace ShuffleCats.GameManagers
         public static event Action Changed;
 
         public static bool Enabled { get; private set; }
+
         public static long ChangedAt { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Load()
         {
             Enabled = PlayerPrefs.GetInt(SaveKeys.Hints, 1) != 0;
-            long.TryParse(PlayerPrefs.GetString(SaveKeys.HintsChangedAt, ""), NumberStyles.Integer,
-                CultureInfo.InvariantCulture, out long timestamp);
+            long.TryParse(
+                PlayerPrefs.GetString(SaveKeys.HintsChangedAt, string.Empty),
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out long timestamp);
             ChangedAt = timestamp > 0 ? timestamp : (PlayerPrefs.HasKey(SaveKeys.Hints) ? 1 : 0);
         }
 

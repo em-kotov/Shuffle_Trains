@@ -20,16 +20,16 @@ namespace ShuffleCats.UI.UIHandlers
             }
         }
 
-        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
+        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper vh)
         {
-            mesh.Clear();
+            vh.Clear();
             Rect rect = rectTransform.rect;
-            mesh.AddVert(new Vector2(rect.xMin, rect.yMin), color, Vector2.zero);
-            mesh.AddVert(new Vector2(rect.xMin, rect.yMax), color, Vector2.up);
-            mesh.AddVert(new Vector2(rect.xMax, rect.yMax), color, Vector2.one);
-            mesh.AddVert(new Vector2(rect.xMax, rect.yMin), color, Vector2.right);
-            mesh.AddTriangle(0, 1, 2);
-            mesh.AddTriangle(2, 3, 0);
+            vh.AddVert(new Vector2(rect.xMin, rect.yMin), color, Vector2.zero);
+            vh.AddVert(new Vector2(rect.xMin, rect.yMax), color, Vector2.up);
+            vh.AddVert(new Vector2(rect.xMax, rect.yMax), color, Vector2.one);
+            vh.AddVert(new Vector2(rect.xMax, rect.yMin), color, Vector2.right);
+            vh.AddTriangle(0, 1, 2);
+            vh.AddTriangle(2, 3, 0);
         }
 
         protected override void OnDestroy()

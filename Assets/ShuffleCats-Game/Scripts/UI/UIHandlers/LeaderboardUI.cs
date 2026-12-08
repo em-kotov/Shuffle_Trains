@@ -1,16 +1,18 @@
 using System;
-using TMPro;
-using UnityEngine;
 using ShuffleCats.GameManagers;
 using ShuffleCats.Languages;
 using ShuffleCats.Yandex;
+using TMPro;
+using UnityEngine;
 
 namespace ShuffleCats.UI.UIHandlers
 {
     public sealed class LeaderboardUI : UIPanel
     {
-        private readonly ButtonClickBindings ClickBindings = new ();
         private static readonly Color Ink = new Color32(92, 62, 47, 255);
+
+        private readonly ButtonClickBindings ClickBindings = new();
+
         private RectTransform _root;
         private RectTransform _panel;
         private RectTransform _card;
@@ -35,6 +37,61 @@ namespace ShuffleCats.UI.UIHandlers
         private LeaderboardResult _lastResult;
         private bool _authorizing;
         private int _displayedSeconds = -1;
+
+        public static void Attach(Canvas canvas)
+        {
+            if (canvas != null && canvas.GetComponent<LeaderboardUI>() == null)
+                canvas.gameObject.AddComponent<LeaderboardUI>().Build(canvas);
+        }
+
+        public void OnOpenClicked()
+        {
+            if (IsVisible)
+                return;
+
+            foreach (UIPanel panel in FindObjectsOfType<UIPanel>(true))
+            {
+                if (panel != this && panel.BlocksGameplay)
+                    return;
+            }
+
+            OnButtonClicked();
+            _panel.SetAsLastSibling();
+            Show();
+            _isOpen = true;
+            _open.interactable = false;
+            YandexSdk.SetLeaderboardOpen(true);
+            Refresh();
+        }
+
+        public void OnCloseClicked()
+        {
+            if (IsVisible == false)
+                return;
+
+            OnButtonClicked();
+            _requestVersion++;
+            Hide();
+            _refreshIcon.localRotation = Quaternion.identity;
+            _isOpen = false;
+            _open.interactable = true;
+            YandexSdk.SetLeaderboardOpen(false);
+        }
+
+        private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+        }
+
+        private static void SetTopBand(RectTransform rect, float left, float right, float bottom, float height)
+        {
+            rect.anchorMin = new Vector2(0, 1);
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(right, bottom + height);
+        }
 
         private void OnEnable()
         {
@@ -100,61 +157,6 @@ namespace ShuffleCats.UI.UIHandlers
 
             if (Input.GetKeyDown(KeyCode.Escape))
                 OnCloseClicked();
-        }
-
-        public static void Attach(Canvas canvas)
-        {
-            if (canvas != null && canvas.GetComponent<LeaderboardUI>() == null)
-                canvas.gameObject.AddComponent<LeaderboardUI>().Build(canvas);
-        }
-
-        public void OnOpenClicked()
-        {
-            if (IsVisible)
-                return;
-
-            foreach (UIPanel panel in FindObjectsOfType<UIPanel>(true))
-            {
-                if (panel != this && panel.BlocksGameplay)
-                    return;
-            }
-
-            OnButtonClicked();
-            _panel.SetAsLastSibling();
-            Show();
-            _isOpen = true;
-            _open.interactable = false;
-            YandexSdk.SetLeaderboardOpen(true);
-            Refresh();
-        }
-
-        public void OnCloseClicked()
-        {
-            if (IsVisible == false)
-                return;
-
-            OnButtonClicked();
-            _requestVersion++;
-            Hide();
-            _refreshIcon.localRotation = Quaternion.identity;
-            _isOpen = false;
-            _open.interactable = true;
-            YandexSdk.SetLeaderboardOpen(false);
-        }
-
-        private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = anchor;
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-        }
-
-        private static void SetTopBand(RectTransform rect, float left, float right, float bottom, float height)
-        {
-            rect.anchorMin = new Vector2(0, 1);
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, bottom);
-            rect.offsetMax = new Vector2(right, bottom + height);
         }
 
         private void Build(Canvas canvas)
@@ -515,7 +517,12 @@ namespace ShuffleCats.UI.UIHandlers
             }
         }
 
-        private void CreateColumns(RectTransform parent, string rank, string name, string score, float size,
+        private void CreateColumns(
+            RectTransform parent,
+            string rank,
+            string name,
+            string score,
+            float size,
             bool localizeName = false)
         {
             TMP_Text rankLabel = CreateLabel("Rank", parent, rank, size);
@@ -671,7 +678,10 @@ namespace ShuffleCats.UI.UIHandlers
 
             TMP_Text label = CreateLabel("Text", rect, text, fontSize);
             UIRectFactory.Stretch(label.rectTransform);
-            label.margin = new Vector4(horizontalTextMargin, verticalTextMargin, horizontalTextMargin,
+            label.margin = new Vector4(
+                horizontalTextMargin,
+                verticalTextMargin,
+                horizontalTextMargin,
                 verticalTextMargin);
             return button;
         }

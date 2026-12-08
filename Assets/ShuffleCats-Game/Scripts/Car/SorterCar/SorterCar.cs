@@ -1,19 +1,19 @@
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Passengers;
 using ShuffleCats.Sorting;
 using ShuffleCats.Stations;
+using UnityEngine;
 
 namespace ShuffleCats.Car.Sorting
 {
     public class SorterCar : MonoBehaviour
     {
-        private readonly HashSet<Station> VisitedStations = new ();
+        private readonly HashSet<Station> VisitedStations = new();
         private CatColor _catColor;
         private SorterRegistrator _sorterRegistrator;
 
-        public PassengerTracker Passengers { get; } = new ();
+        public PassengerTracker Passengers { get; } = new();
 
         public bool IsFinished { get; private set; }
 
@@ -66,7 +66,8 @@ namespace ShuffleCats.Car.Sorting
                 return false;
 
             if (CanDropPassengers(station) && Passengers.GetDropOffPassengers(
-                    station.CatColor, station.GetFreeSeats().Count).Count > 0)
+                station.CatColor,
+                station.GetFreeSeats().Count).Count > 0)
                 return true;
 
             return Passengers.HasFreeSeats() &&

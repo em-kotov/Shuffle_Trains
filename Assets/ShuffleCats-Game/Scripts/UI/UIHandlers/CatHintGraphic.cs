@@ -91,7 +91,10 @@ namespace ShuffleCats.UI.UIHandlers
                     return;
                 }
 
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, screen, uiCamera,
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    rectTransform,
+                    screen,
+                    uiCamera,
                     out Positions[i]);
                 TextureUV[i] = _uvOrigin + (_uvX * local.x) + (_uvY * local.y);
                 ShapeUV[i] = new Vector2(
@@ -119,9 +122,9 @@ namespace ShuffleCats.UI.UIHandlers
             }
         }
 
-        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
+        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper vh)
         {
-            mesh.Clear();
+            vh.Clear();
 
             if (_ready == false)
                 return;
@@ -133,11 +136,11 @@ namespace ShuffleCats.UI.UIHandlers
                 vertex.color = color;
                 vertex.uv0 = TextureUV[i];
                 vertex.uv1 = ShapeUV[i];
-                mesh.AddVert(vertex);
+                vh.AddVert(vertex);
             }
 
-            mesh.AddTriangle(0, 1, 2);
-            mesh.AddTriangle(0, 2, 3);
+            vh.AddTriangle(0, 1, 2);
+            vh.AddTriangle(0, 2, 3);
         }
 
         protected override void OnDestroy()

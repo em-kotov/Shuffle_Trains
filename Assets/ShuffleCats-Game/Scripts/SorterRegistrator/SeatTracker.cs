@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Passengers;
+using UnityEngine;
 
 namespace ShuffleCats.Sorting
 {
@@ -11,18 +11,18 @@ namespace ShuffleCats.Sorting
         public void AddPassenger(Passenger passenger, Transform holdPoint)
         {
             int seatIndex = _seats.FindIndex(seat => seat.HoldPoint == holdPoint);
-            _seats[seatIndex] = new (_seats[seatIndex].HoldPoint, passenger);
+            _seats[seatIndex] = new(_seats[seatIndex].HoldPoint, passenger);
         }
 
         public void RemovePassenger(Passenger passenger)
         {
             int seatIndex = _seats.FindIndex(seat => seat.Passenger == passenger);
-            _seats[seatIndex] = new (_seats[seatIndex].HoldPoint, null);
+            _seats[seatIndex] = new(_seats[seatIndex].HoldPoint, null);
         }
 
         public List<Transform> GetFreeSeats()
         {
-            List<Transform> seats = new ();
+            List<Transform> seats = new();
 
             for (int i = 0; i < _seats.Count; i++)
             {
@@ -37,7 +37,7 @@ namespace ShuffleCats.Sorting
 
         public void Initialize(List<Passenger> passengers, List<Transform> holdPoints)
         {
-            _seats = new ();
+            _seats = new();
 
             for (int i = 0; i < holdPoints.Count; i++)
             {

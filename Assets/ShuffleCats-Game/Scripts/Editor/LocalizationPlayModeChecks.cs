@@ -2,14 +2,14 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using ShuffleCats.GameManagers;
+using ShuffleCats.Languages;
+using ShuffleCats.UI.UIHandlers;
 using TMPro;
 using Unity.EditorCoroutines.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Localization.Components;
-using ShuffleCats.GameManagers;
-using ShuffleCats.Languages;
-using ShuffleCats.UI.UIHandlers;
 
 namespace ShuffleCats.EditorTools
 {
@@ -55,10 +55,13 @@ namespace ShuffleCats.EditorTools
                     };
 
                     Assert(panel.Find("Title").GetComponent<TMP_Text>().text == title, "Options title " + code);
-                    Assert(selector.transform.Find(code + "/Selected").gameObject.activeSelf,
+                    Assert(
+                        selector.transform.Find(code + "/Selected").gameObject.activeSelf,
                         "Selection check " + code);
-                    Assert(selector.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Selected"
-                        && t.gameObject.activeSelf) == 1, "Exactly one selection");
+                    Assert(
+                        selector.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Selected"
+                        && t.gameObject.activeSelf) == 1,
+                        "Exactly one selection");
                     report.AppendLine("PASS switch, saved choice, live title and selection: " + code);
                 }
 
@@ -78,11 +81,13 @@ namespace ShuffleCats.EditorTools
                 Localization.Select("en");
                 yield return WaitFrames();
                 var status = leaderboard.GetComponentsInChildren<TMP_Text>(true).First(label => label.name == "Status");
-                Assert(status.text == "Rankings are available on Yandex Games.",
+                Assert(
+                    status.text == "Rankings are available on Yandex Games.",
                     "Leaderboard status stays current after switching");
                 Localization.Select("tr");
                 yield return WaitFrames();
-                Assert(status.text == "Sıralama Yandex Games'te kullanılabilir.",
+                Assert(
+                    status.text == "Sıralama Yandex Games'te kullanılabilir.",
                     "Leaderboard status switches to Turkish");
                 leaderboard.OnCloseClicked();
                 report.AppendLine("PASS dynamically composed leaderboard status");
@@ -95,12 +100,15 @@ namespace ShuffleCats.EditorTools
                 EditorPrefs.SetString(Localization.EditorLanguageKey, "fr-FR");
                 Localization.Select(Localization.Auto);
                 yield return WaitFrames();
-                Assert(Localization.CurrentCode == "en",
+                Assert(
+                    Localization.CurrentCode == "en",
                     "Unsupported automatic locale falls back to English");
                 Assert(Localization.ResolveCode("RU_ru") == "ru", "Case and region normalization");
-                Assert(Localization.NormalizePreference("invalid") == Localization.Auto,
+                Assert(
+                    Localization.NormalizePreference("invalid") == Localization.Auto,
                     "Invalid saved preference falls back to Auto");
-                Assert(PlayerPrefs.GetInt(SaveKeys.LevelIndex) == level && PlayerPrefs.GetInt(SaveKeys.Money) == money,
+                Assert(
+                    PlayerPrefs.GetInt(SaveKeys.LevelIndex) == level && PlayerPrefs.GetInt(SaveKeys.Money) == money,
                     "Progress unchanged");
                 report.AppendLine("PASS Auto detection, locale fallback, invalid preference, progress preserved");
                 File.WriteAllText("Library/LocalizationPlayChecks.txt", report.ToString());

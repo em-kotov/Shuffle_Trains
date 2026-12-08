@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using TMPro;
-using UnityEngine;
 using ShuffleCats.Stations;
 using ShuffleCats.Utility;
+using TMPro;
+using UnityEngine;
 
 namespace ShuffleCats.UI.UIHandlers
 {
@@ -10,8 +10,8 @@ namespace ShuffleCats.UI.UIHandlers
     [RequireComponent(typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler))]
     public class ResponsiveGameUI : MonoBehaviour
     {
-        private readonly Dictionary<string, RectTransform> Rects = new ();
-        private readonly Dictionary<RectTransform, RectState> Original = new ();
+        private readonly Dictionary<string, RectTransform> Rects = new();
+        private readonly Dictionary<RectTransform, RectState> Original = new();
         private UnityEngine.UI.CanvasScaler _scaler;
         private CameraFitter _cameraFitter;
         private Station[] _stations;
@@ -23,100 +23,6 @@ namespace ShuffleCats.UI.UIHandlers
         private TMP_Text _shopTitleShadow;
 
         public RectTransform SafeRoot { get; private set; }
-
-        private void Awake()
-        {
-            _scaler = GetComponent<UnityEngine.UI.CanvasScaler>();
-
-            if (Camera.main != null)
-            {
-                _cameraFitter = Camera.main.GetComponent<CameraFitter>();
-            }
-            else
-            {
-                _cameraFitter = null;
-            }
-
-            _stations = FindObjectsOfType<Station>(true);
-
-            var children = new List<Transform>();
-
-            foreach (Transform child in transform)
-                children.Add(child);
-
-            SafeRoot = new GameObject("SafeArea", typeof(RectTransform)).GetComponent<RectTransform>();
-            SafeRoot.SetParent(transform, false);
-            Stretch(SafeRoot);
-
-            foreach (Transform child in children)
-                child.SetParent(SafeRoot, false);
-
-            string[] paths =
-            {
-                "LevelCounter", "CatsCounterPanel/Counter", "WalletPanel/Total", "WalletPanel/Bonus",
-                "Options", "Options/OptionsButton", "Options/OptionsButtonShadow",
-                "Shop", "Shop/ShopButton", "Shop/ShopButtonShadow",
-                "ShopPanel/BgImage", "ShopPanel/BgImageShadow", "ShopPanel/Title", "ShopPanel/TitleShadow",
-                "ShopPanel/ShopIcon", "ShopPanel/ShopIconShadow", "ShopPanel/CloseButton",
-                    "ShopPanel/CloseButtonShadow",
-                "ShopPanel/Scroll View", "ShopPanel/Scroll View/Viewport",
-                "OptionsPanel/CloseButton", "OptionsPanel/CloseButtonShadow",
-            };
-
-            foreach (string path in paths)
-            {
-                var rect = SafeRoot.Find(path) as RectTransform;
-
-                if (rect == null)
-                    continue;
-
-                Rects.Add(path, rect);
-                Original.Add(rect, new RectState(rect));
-            }
-
-            StyleHudBadge("LevelCounter", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170, 44));
-            StyleHudBadge(
-                "CatsCounterPanel/Counter",
-                new Vector2(0.5f, 1),
-                new Vector2(0, -34.4f),
-                new Vector2(218, 54));
-            StyleHudBadge("WalletPanel/Total", Vector2.one, new Vector2(-95, -35), new Vector2(170, 44));
-            StyleHudBadge("WalletPanel/Bonus", Vector2.one, new Vector2(-59, -75), new Vector2(96, 24), true);
-
-            LanguageCardGraphic.CreateWindowBackground(Get("ShopPanel/BgImage"));
-            LanguageCardGraphic.CreateWindowBackground(Get("ShopPanel/BgImageShadow"), true);
-
-            foreach (string panel in new[] { "WinPanel", "LoosePanel", "LastLevelPanel" })
-            {
-                LanguageCardGraphic.CreateWindowBackground(SafeRoot.Find(panel + "/Bg-Image") as RectTransform);
-                LanguageCardGraphic.CreateWindowBackground(
-                    SafeRoot.Find(panel + "/Bg-ImageShadow") as RectTransform, true);
-            }
-
-            _settingsTitle = SafeRoot.Find("OptionsPanel/Title")?.GetComponent<TMP_Text>();
-            _shopTitle = Get("ShopPanel/Title")?.GetComponent<TMP_Text>();
-            _shopTitleShadow = Get("ShopPanel/TitleShadow")?.GetComponent<TMP_Text>();
-
-            foreach (string path in new[] { "LevelCounter", "CatsCounterPanel/Counter", "WalletPanel/Total",
-                "WalletPanel/Bonus" })
-            {
-                var badge = Get(path);
-
-                if (badge == null)
-                    continue;
-
-                foreach (var graphic in badge.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                    graphic.raycastTarget = false;
-            }
-        }
-
-        private void LateUpdate()
-        {
-            if (_width == Screen.width && _height == Screen.height && _safeArea == Screen.safeArea)
-                return;
-
-            RefreshLayout();
-        }
 
         public static void Attach(Canvas canvas)
         {
@@ -171,7 +77,9 @@ namespace ShuffleCats.UI.UIHandlers
                 title.color = new Color32(114, 194, 83, 255);
             }
 
-            title.fontSizeMax = settingsSize * Mathf.Clamp(windowWidth / referenceWindowWidth, minimumFontScale,
+            title.fontSizeMax = settingsSize * Mathf.Clamp(
+                windowWidth / referenceWindowWidth,
+                minimumFontScale,
                 maximumFontScale);
             title.fontSizeMin = minimumFontSize;
             title.fontSize = title.fontSizeMax;
@@ -271,9 +179,17 @@ namespace ShuffleCats.UI.UIHandlers
             }
 
             Place("LevelCounter", new Vector2(0, 1), new Vector2(100, -38), new Vector2(100, 100));
-            Place("WalletPanel/Total", new Vector2(1, 1), new Vector2(-12, -8), new Vector2(100, 100),
+            Place(
+                "WalletPanel/Total",
+                new Vector2(1, 1),
+                new Vector2(-12, -8),
+                new Vector2(100, 100),
                 new Vector2(1, 1));
-            Place("WalletPanel/Bonus", new Vector2(1, 1), new Vector2(-12, -8), new Vector2(100, 100),
+            Place(
+                "WalletPanel/Bonus",
+                new Vector2(1, 1),
+                new Vector2(-12, -8),
+                new Vector2(100, 100),
                 new Vector2(1, 1));
             Place(
                 "CatsCounterPanel/Counter",
@@ -319,7 +235,11 @@ namespace ShuffleCats.UI.UIHandlers
 
             Vector2 menuSize = Vector2.one * menuButtonSize;
             Place("Options/OptionsButton", menuAnchor, optionsPosition, menuSize, menuAnchor);
-            Place("Options/OptionsButtonShadow", menuAnchor, optionsPosition + new Vector2(1, -2), menuSize,
+            Place(
+                "Options/OptionsButtonShadow",
+                menuAnchor,
+                optionsPosition + new Vector2(1, -2),
+                menuSize,
                 menuAnchor);
             Place("Shop/ShopButton", menuAnchor, shopPosition, menuSize, menuAnchor);
             Place("Shop/ShopButtonShadow", menuAnchor, shopPosition + new Vector2(1, -2), menuSize, menuAnchor);
@@ -476,6 +396,104 @@ namespace ShuffleCats.UI.UIHandlers
             UIRectFactory.Stretch(rect);
         }
 
+        private void Awake()
+        {
+            _scaler = GetComponent<UnityEngine.UI.CanvasScaler>();
+
+            if (Camera.main != null)
+            {
+                _cameraFitter = Camera.main.GetComponent<CameraFitter>();
+            }
+            else
+            {
+                _cameraFitter = null;
+            }
+
+            _stations = FindObjectsOfType<Station>(true);
+
+            var children = new List<Transform>();
+
+            foreach (Transform child in transform)
+                children.Add(child);
+
+            SafeRoot = new GameObject("SafeArea", typeof(RectTransform)).GetComponent<RectTransform>();
+            SafeRoot.SetParent(transform, false);
+            Stretch(SafeRoot);
+
+            foreach (Transform child in children)
+                child.SetParent(SafeRoot, false);
+
+            string[] paths =
+            {
+                "LevelCounter", "CatsCounterPanel/Counter", "WalletPanel/Total", "WalletPanel/Bonus",
+                "Options", "Options/OptionsButton", "Options/OptionsButtonShadow",
+                "Shop", "Shop/ShopButton", "Shop/ShopButtonShadow",
+                "ShopPanel/BgImage", "ShopPanel/BgImageShadow", "ShopPanel/Title", "ShopPanel/TitleShadow",
+                "ShopPanel/ShopIcon", "ShopPanel/ShopIconShadow", "ShopPanel/CloseButton",
+                "ShopPanel/CloseButtonShadow",
+                "ShopPanel/Scroll View", "ShopPanel/Scroll View/Viewport",
+                "OptionsPanel/CloseButton", "OptionsPanel/CloseButtonShadow",
+            };
+
+            foreach (string path in paths)
+            {
+                var rect = SafeRoot.Find(path) as RectTransform;
+
+                if (rect == null)
+                    continue;
+
+                Rects.Add(path, rect);
+                Original.Add(rect, new RectState(rect));
+            }
+
+            StyleHudBadge("LevelCounter", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170, 44));
+            StyleHudBadge(
+                "CatsCounterPanel/Counter",
+                new Vector2(0.5f, 1),
+                new Vector2(0, -34.4f),
+                new Vector2(218, 54));
+            StyleHudBadge("WalletPanel/Total", Vector2.one, new Vector2(-95, -35), new Vector2(170, 44));
+            StyleHudBadge("WalletPanel/Bonus", Vector2.one, new Vector2(-59, -75), new Vector2(96, 24), true);
+
+            LanguageCardGraphic.CreateWindowBackground(Get("ShopPanel/BgImage"));
+            LanguageCardGraphic.CreateWindowBackground(Get("ShopPanel/BgImageShadow"), true);
+
+            foreach (string panel in new[] { "WinPanel", "LoosePanel", "LastLevelPanel" })
+            {
+                LanguageCardGraphic.CreateWindowBackground(SafeRoot.Find(panel + "/Bg-Image") as RectTransform);
+                LanguageCardGraphic.CreateWindowBackground(
+                    SafeRoot.Find(panel + "/Bg-ImageShadow") as RectTransform,
+                    true);
+            }
+
+            _settingsTitle = SafeRoot.Find("OptionsPanel/Title")?.GetComponent<TMP_Text>();
+            _shopTitle = Get("ShopPanel/Title")?.GetComponent<TMP_Text>();
+            _shopTitleShadow = Get("ShopPanel/TitleShadow")?.GetComponent<TMP_Text>();
+
+            foreach (string path in new[]
+            {
+                "LevelCounter", "CatsCounterPanel/Counter", "WalletPanel/Total",
+                "WalletPanel/Bonus",
+            })
+            {
+                var badge = Get(path);
+
+                if (badge == null)
+                    continue;
+
+                foreach (var graphic in badge.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                    graphic.raycastTarget = false;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_width == Screen.width && _height == Screen.height && _safeArea == Screen.safeArea)
+                return;
+
+            RefreshLayout();
+        }
+
         private void StyleHudBadge(
             string path,
             Vector2 anchor,
@@ -547,15 +565,32 @@ namespace ShuffleCats.UI.UIHandlers
             Place("ShopPanel/TitleShadow", Vector2.one * 0.5f, new Vector2(0, top - shadowOffset), titleSize);
             StyleWindowTitle(_shopTitle, _settingsTitle, width);
             StyleWindowTitle(_shopTitleShadow, _settingsTitle, width, true);
-            Place("ShopPanel/ShopIcon", Vector2.one * 0.5f, new Vector2((-width * 0.5f) + headerInset, top),
+            Place(
+                "ShopPanel/ShopIcon",
+                Vector2.one * 0.5f,
+                new Vector2((-width * 0.5f) + headerInset, top),
                 new Vector2(iconSize, iconSize));
-            Place("ShopPanel/ShopIconShadow", Vector2.one * 0.5f, new Vector2((-width * 0.5f) + headerInset,
-                top - shadowOffset), new Vector2(iconSize, iconSize));
-            Place("ShopPanel/CloseButton", Vector2.one * 0.5f, new Vector2((width * 0.5f) - closeButtonRightInset, top),
+            Place(
+                "ShopPanel/ShopIconShadow",
+                Vector2.one * 0.5f,
+                new Vector2(
+                (-width * 0.5f) + headerInset,
+                top - shadowOffset),
+                new Vector2(iconSize, iconSize));
+            Place(
+                "ShopPanel/CloseButton",
+                Vector2.one * 0.5f,
+                new Vector2((width * 0.5f) - closeButtonRightInset, top),
                 Vector2.one * closeSize);
-            Place("ShopPanel/CloseButtonShadow", Vector2.one * 0.5f,
-                new Vector2((width * 0.5f) - closeButtonRightInset, top - shadowOffset), Vector2.one * closeSize);
-            Place("ShopPanel/Scroll View", Vector2.one * 0.5f, new Vector2(0, -scrollVerticalOffset),
+            Place(
+                "ShopPanel/CloseButtonShadow",
+                Vector2.one * 0.5f,
+                new Vector2((width * 0.5f) - closeButtonRightInset, top - shadowOffset),
+                Vector2.one * closeSize);
+            Place(
+                "ShopPanel/Scroll View",
+                Vector2.one * 0.5f,
+                new Vector2(0, -scrollVerticalOffset),
                 new Vector2(width - scrollHorizontalPadding, height - scrollVerticalPadding));
             var viewport = Get("ShopPanel/Scroll View/Viewport");
             Stretch(viewport);

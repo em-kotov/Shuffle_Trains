@@ -11,43 +11,8 @@ namespace ShuffleCats.Yandex
         private static YandexBridge _instance;
 
         public static event Action<int, string> DataLoaded;
+
         public static event Action<int, bool> DataSaved;
-
-        private void OnEnable()
-        {
-            SceneManager.sceneLoaded += OnSceneLoaded;
-        }
-
-        private void OnDisable()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-        }
-
-        private void Update()
-        {
-            YandexLeaderboard.Tick();
-        }
-
-        private void OnApplicationFocus(bool focused)
-        {
-            YandexSdk.HandleApplicationFocus(focused);
-        }
-
-        private void OnApplicationPause(bool paused)
-        {
-            YandexSdk.HandleApplicationPause(paused);
-        }
-
-        private void OnDestroy()
-        {
-            if (_instance != this)
-            {
-                return;
-            }
-
-            YandexSdk.Shutdown();
-            _instance = null;
-        }
 
         public static YandexBridge Create()
         {
@@ -118,6 +83,18 @@ namespace ShuffleCats.Yandex
                 ReportDataLoaded(id, json);
         }
 
+        [UnityEngine.Scripting.Preserve]
+        public void OnLeaderboardResult(string json) => YandexLeaderboard.Receive(json);
+
+        [UnityEngine.Scripting.Preserve]
+        public void OnAuthDialogState(string open) => YandexSdk.HandleAuthDialog(open == "1");
+
+        [UnityEngine.Scripting.Preserve]
+        public void OnBrowserFocusChanged(string focused)
+        {
+            YandexSdk.HandleBrowserFocus(focused == "1");
+        }
+
         private static bool TryReadReply(string reply, out int id, out string payload)
         {
             id = 0;
@@ -130,16 +107,40 @@ namespace ShuffleCats.Yandex
             return true;
         }
 
-        [UnityEngine.Scripting.Preserve]
-        public void OnLeaderboardResult(string json) => YandexLeaderboard.Receive(json);
-
-        [UnityEngine.Scripting.Preserve]
-        public void OnAuthDialogState(string open) => YandexSdk.HandleAuthDialog(open == "1");
-
-        [UnityEngine.Scripting.Preserve]
-        public void OnBrowserFocusChanged(string focused)
+        private void OnEnable()
         {
-            YandexSdk.HandleBrowserFocus(focused == "1");
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        private void Update()
+        {
+            YandexLeaderboard.Tick();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            YandexSdk.HandleApplicationFocus(focused);
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            YandexSdk.HandleApplicationPause(paused);
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance != this)
+            {
+                return;
+            }
+
+            YandexSdk.Shutdown();
+            _instance = null;
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)

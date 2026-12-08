@@ -1,13 +1,13 @@
 using System;
 using System.Collections;
-using UnityEngine;
-using UnityEngine.SceneManagement;
 using ShuffleCats.Audio;
 using ShuffleCats.Car.Parking;
 using ShuffleCats.Languages;
 using ShuffleCats.LevelManagers.Layout;
-using ShuffleCats.Yandex;
 using ShuffleCats.Wallets;
+using ShuffleCats.Yandex;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ShuffleCats.GameManagers
 {
@@ -16,13 +16,13 @@ namespace ShuffleCats.GameManagers
         private const float SdkTimeout = 8f;
         private const float CloudSaveTimeout = 5f;
 
+        private readonly CloudSave CloudSaves = new CloudSave();
+
         [SerializeField] private int _firstLevelIndex = 1;
 
         [SerializeField] private AudioManager _audio;
 
         [SerializeField] private Wallet _wallet;
-
-        private readonly CloudSave CloudSaves = new CloudSave();
 
         private void OnEnable()
         {

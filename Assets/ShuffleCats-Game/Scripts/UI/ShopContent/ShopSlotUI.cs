@@ -1,10 +1,10 @@
-using TMPro;
-using UnityEngine;
 using ShuffleCats.Audio;
 using ShuffleCats.Languages;
 using ShuffleCats.Shopping;
 using ShuffleCats.Themes;
 using ShuffleCats.UI.UIHandlers;
+using TMPro;
+using UnityEngine;
 
 namespace ShuffleCats.UI.ShopContent
 {
@@ -187,7 +187,10 @@ namespace ShuffleCats.UI.ShopContent
         }
 
         private static UnityEngine.UI.Image CreatePreviewImage(
-            string name, Transform parent, Vector2 position, Vector2 size)
+            string name,
+            Transform parent,
+            Vector2 position,
+            Vector2 size)
         {
             RectTransform rect = CreateRect(name, parent);
             rect.anchoredPosition = position;

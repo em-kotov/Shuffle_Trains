@@ -6,7 +6,7 @@ namespace ShuffleCats.LevelManagers.Layout
     [CreateAssetMenu(fileName = "LevelSequence", menuName = "ShuffleCats/Level Sequence")]
     public class LevelSequence : ScriptableObject
     {
-        [SerializeField] private List<LevelLayout> _levels = new ();
+        [SerializeField] private List<LevelLayout> _levels = new();
 
         public int Count => _levels.Count;
 

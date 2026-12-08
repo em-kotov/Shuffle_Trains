@@ -3,12 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using TMPro;
-using Unity.EditorCoroutines.Editor;
-using UnityEditor;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using ShuffleCats.Car.Subscribers;
 using ShuffleCats.GameManagers;
 using ShuffleCats.Languages;
@@ -21,6 +15,12 @@ using ShuffleCats.Stations;
 using ShuffleCats.Tracks;
 using ShuffleCats.UI.UIHandlers;
 using ShuffleCats.Yandex;
+using TMPro;
+using Unity.EditorCoroutines.Editor;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 namespace ShuffleCats.EditorTools
 {
@@ -28,8 +28,8 @@ namespace ShuffleCats.EditorTools
     {
         private const string ScenePath = "Assets/ShuffleCats-Game/Scenes/Level-1.unity";
         private const string ReportPath = "Library/TutorialPlayChecks.txt";
-        private static readonly List<string> Report = new ();
-        private static readonly Dictionary<RectTransform, Vector3[]> HudCorners = new ();
+        private static readonly List<string> Report = new();
+        private static readonly Dictionary<RectTransform, Vector3[]> HudCorners = new();
         private static Vector3 _cameraPosition;
         private static float _cameraSize;
 
@@ -110,7 +110,7 @@ namespace ShuffleCats.EditorTools
                 hadHints = PlayerPrefs.HasKey(SaveKeys.Hints);
             string language = Localization.Preference;
             bool hints = HintSettings.Enabled;
-            string hintTimestamp = PlayerPrefs.GetString(SaveKeys.HintsChangedAt, "");
+            string hintTimestamp = PlayerPrefs.GetString(SaveKeys.HintsChangedAt, string.Empty);
             try
             {
                 HintSettings.SetEnabled(false);
@@ -124,7 +124,8 @@ namespace ShuffleCats.EditorTools
                 CheckThat(tutorial.CompletedSteps == 1, "Baskets shown once, after the first launch");
                 Continue(overlay);
                 yield return Wait(() => tutorial.Target != null, targetTimeoutSeconds);
-                CheckThat(tutorial.CurrentStage == TutorialController.Stage.LastCat,
+                CheckThat(
+                    tutorial.CurrentStage == TutorialController.Stage.LastCat,
                     "Basket acknowledgement leads to the other cat");
                 yield return CheckTarget(tutorial, overlay);
                 yield return CheckWin(tutorial, 1);
@@ -140,7 +141,8 @@ namespace ShuffleCats.EditorTools
                 CheckThat(responsive != null, "Tutorial uses the responsive root canvas: " + canvas.name);
                 var capacity = responsive.SafeRoot.Find("CatsCounterPanel/Counter/BgIconPrimary") as RectTransform;
                 CheckThat(capacity != null, "Track capacity artwork exists");
-                CheckThat(overlay.SpotlightRects[0]
+                CheckThat(
+                    overlay.SpotlightRects[0]
                     .Contains(overlay.transform.InverseTransformPoint(capacity.TransformPoint(capacity.rect.center))),
                     "Capacity badge is spotlighted");
                 TapFocus(overlay);
@@ -157,7 +159,8 @@ namespace ShuffleCats.EditorTools
                     "Both demonstration launches belong to tip 2");
                 yield return CheckTarget(tutorial, overlay);
                 var demoContinue = overlay.transform.Find("Instruction/Continue").GetComponent<UnityEngine.UI.Button>();
-                yield return Wait(() => tutorial.CurrentStage == TutorialController.Stage.FullTrack,
+                yield return Wait(
+                    () => tutorial.CurrentStage == TutorialController.Stage.FullTrack,
                     deadlockTimeoutSeconds);
                 CheckThat(tutorial.CompletedSteps == 2, "Tip 3 follows both launches and the real deadlock");
                 yield return CheckLesson(tutorial, overlay, TutorialController.Stage.FullTrack, 1);
@@ -172,22 +175,28 @@ namespace ShuffleCats.EditorTools
                 CheckThat(
                     tutorial.CurrentStage == TutorialController.Stage.FullTrack,
                     "Tip 3 cannot be replaced by a timer or completed cat movement");
-                var background = new PointerEventData(EventSystem.current) { position = Vector2.one * 2,
-                    pointerId = -1 };
+                var background = new PointerEventData(EventSystem.current)
+                {
+                    position = Vector2.one * 2,
+                    pointerId = -1,
+                };
                 overlay.OnPointerDown(background);
                 overlay.OnPointerUp(background);
                 overlay.OnPointerClick(background);
-                CheckThat(tutorial.CurrentStage == TutorialController.Stage.FullTrack,
+                CheckThat(
+                    tutorial.CurrentStage == TutorialController.Stage.FullTrack,
                     "Background taps cannot dismiss tip 3");
                 UnityEngine.Object.FindObjectOfType<YandexBridge>().OnGameApiPause(string.Empty);
                 yield return WaitSeconds(inputSettleSeconds);
                 demoContinue.onClick.Invoke();
-                CheckThat(tutorial.CurrentStage == TutorialController.Stage.FullTrack,
+                CheckThat(
+                    tutorial.CurrentStage == TutorialController.Stage.FullTrack,
                     "Paused Continue cannot replace tip 3");
                 UnityEngine.Object.FindObjectOfType<YandexBridge>().OnGameApiResume(string.Empty);
                 yield return WaitSeconds(inputSettleSeconds);
                 Continue(overlay);
-                CheckThat(tutorial.CurrentStage == TutorialController.Stage.Blocked,
+                CheckThat(
+                    tutorial.CurrentStage == TutorialController.Stage.Blocked,
                     "A deliberate Continue opens tip 4");
                 var track = UnityEngine.Object.FindObjectOfType<TrackRegistrator>();
                 CheckThat(
@@ -200,7 +209,10 @@ namespace ShuffleCats.EditorTools
                     "The blue cat remains parked with its yarn");
                 var filledStations = UnityEngine.Object.FindObjectsOfType<Station>().Where(s =>
                     s.PassengerCount > 0).ToArray();
-                yield return CheckLesson(tutorial, overlay, TutorialController.Stage.Blocked,
+                yield return CheckLesson(
+                    tutorial,
+                    overlay,
+                    TutorialController.Stage.Blocked,
                     3 + filledStations.Length);
 
                 foreach (var cat in UnityEngine.Object.FindObjectsOfType<Subscriber>())
@@ -208,14 +220,16 @@ namespace ShuffleCats.EditorTools
 
                 foreach (var station in filledStations)
                 {
-                    CheckThat(station.GetComponentsInChildren<Passenger>().Length > 0,
+                    CheckThat(
+                        station.GetComponentsInChildren<Passenger>().Length > 0,
                         "Accented station contains yarn balls");
 
                     foreach (var sprite in station.GetComponentsInChildren<SpriteRenderer>())
                         CheckSpriteAccent(overlay, sprite);
                 }
 
-                CheckThat(UnityEngine.Object.FindObjectOfType<LossUI>().IsVisible == false,
+                CheckThat(
+                    UnityEngine.Object.FindObjectOfType<LossUI>().IsVisible == false,
                     "Deadlock lesson keeps the loss window closed");
                 Continue(overlay);
                 yield return WaitSeconds(animationSettleSeconds);
@@ -227,14 +241,16 @@ namespace ShuffleCats.EditorTools
                 yield return CheckTranslations(overlay, "OpenSettings");
                 yield return CheckCardStability(overlay, 1f);
                 TapFocus(overlay);
-                yield return Wait(() => tutorial.CurrentStage == TutorialController.Stage.Restart,
+                yield return Wait(
+                    () => tutorial.CurrentStage == TutorialController.Stage.Restart,
                     restartTimeoutSeconds);
                 yield return WaitSeconds(layoutSettleSeconds);
                 CheckThat(
                     options.IsVisible && YandexSdk.IsOnlyOptionsPaused && Time.timeScale == 0
                         && overlay.gameObject.activeSelf,
                     "Settings opens normally and the guide remains visible during its pause");
-                CheckThat(UnityEngine.Object.FindObjectOfType<LossUI>().IsVisible == false,
+                CheckThat(
+                    UnityEngine.Object.FindObjectOfType<LossUI>().IsVisible == false,
                     "Guided restart uses Settings, not the loss window");
                 CheckButtonAccent(overlay, options.RestartButton);
                 yield return CheckTranslations(overlay, "Restart");
@@ -244,34 +260,41 @@ namespace ShuffleCats.EditorTools
                 var bridge = UnityEngine.Object.FindObjectOfType<YandexBridge>();
                 bridge.OnGameApiPause(string.Empty);
                 yield return WaitSeconds(layoutSettleSeconds);
-                CheckThat(overlay.gameObject.activeSelf == false && YandexSdk.IsOnlyOptionsPaused == false,
+                CheckThat(
+                    overlay.gameObject.activeSelf == false && YandexSdk.IsOnlyOptionsPaused == false,
                     "Platform pause also suspends the Settings guide");
                 overlay.OnPointerDown(pausedPointer);
                 overlay.OnPointerUp(pausedPointer);
                 overlay.OnPointerClick(pausedPointer);
-                CheckThat(SceneManager.GetActiveScene().handle == oldScene,
+                CheckThat(
+                    SceneManager.GetActiveScene().handle == oldScene,
                     "Platform-paused tutorial cannot restart the level");
                 bridge.OnGameApiResume(string.Empty);
                 yield return WaitSeconds(layoutSettleSeconds);
-                CheckThat(overlay.gameObject.activeSelf && Time.timeScale == 0,
+                CheckThat(
+                    overlay.gameObject.activeSelf && Time.timeScale == 0,
                     "Platform resume restores the guide while Settings keeps gameplay paused");
                 TapFocus(overlay);
-                yield return Wait(() => SceneManager.GetActiveScene().handle != oldScene
-                    && FindTutorial()?.Target != null, sceneReloadTimeoutSeconds);
+                yield return Wait(
+                    () => SceneManager.GetActiveScene().handle != oldScene
+                    && FindTutorial()?.Target != null,
+                    sceneReloadTimeoutSeconds);
                 tutorial = FindTutorial();
                 overlay = FindOverlay();
                 CaptureGameFraming();
                 CheckThat(
                     tutorial.CurrentStage == TutorialController.Stage.PracticeFirst && tutorial.CompletedSteps == 0,
                     "Real restart resumes the solution, without looping the failure lesson");
-                CheckThat(UnityEngine.Object.FindObjectOfType<TrackRegistrator>().CurrentCount == 0,
+                CheckThat(
+                    UnityEngine.Object.FindObjectOfType<TrackRegistrator>().CurrentCount == 0,
                     "Restart resets track occupancy");
                 CheckThat(YandexSdk.IsPaused == false && Time.timeScale > 0, "Restart releases the Settings pause");
 
                 foreach (CatColor color in new[] { CatColor.Green, CatColor.Blue, CatColor.Green })
                 {
                     yield return Wait(() => tutorial.Target != null, solveTimeoutSeconds);
-                    CheckThat(tutorial.Target.Color == color && tutorial.IsReadingBaskets == false,
+                    CheckThat(
+                        tutorial.Target.Color == color && tutorial.IsReadingBaskets == false,
                         "Retry guides the winning order: " + color);
                     yield return CheckTarget(tutorial, overlay);
                 }
@@ -285,13 +308,17 @@ namespace ShuffleCats.EditorTools
                 yield return WaitSeconds(inputSettleSeconds);
                 CheckThat(tutorial.IsRunning == false && FindOverlay() == null, "Skip dismisses tutorial");
                 CheckGameFraming();
-                CheckThat(UnityEngine.Object.FindObjectsOfType<Subscriber>().All(c => c.Clicks.InteractionAllowed),
+                CheckThat(
+                    UnityEngine.Object.FindObjectsOfType<Subscriber>().All(c => c.Clicks.InteractionAllowed),
                     "Skip restores cat input");
-                CheckThat(UnityEngine.Object.FindObjectOfType<LossDetector>().TutorialOwnsDeadlock == false,
+                CheckThat(
+                    UnityEngine.Object.FindObjectOfType<LossDetector>().TutorialOwnsDeadlock == false,
                     "Skip restores normal loss handling");
                 yield return LoadLevel(1);
-                yield return Wait(() => FindTutorial()?.CurrentStage == TutorialController.Stage.Capacity
-                    && FindOverlay() != null, availabilityTimeoutSeconds);
+                yield return Wait(
+                    () => FindTutorial()?.CurrentStage == TutorialController.Stage.Capacity
+                    && FindOverlay() != null,
+                    availabilityTimeoutSeconds);
                 yield return WaitSeconds(layoutSettleSeconds);
                 Continue(FindOverlay());
 
@@ -302,13 +329,16 @@ namespace ShuffleCats.EditorTools
                     TapFocus(FindOverlay());
                 }
 
-                yield return Wait(() => FindTutorial()?.CurrentStage == TutorialController.Stage.FullTrack,
+                yield return Wait(
+                    () => FindTutorial()?.CurrentStage == TutorialController.Stage.FullTrack,
                     deadlockTimeoutSeconds);
-                CheckThat(YandexSdk.IsOnlyTutorialPaused && Time.timeScale == 0,
+                CheckThat(
+                    YandexSdk.IsOnlyTutorialPaused && Time.timeScale == 0,
                     "Observation freezes only the demonstrated board state");
                 FindOverlay().transform.Find("Instruction/Skip").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
                 yield return WaitSeconds(inputSettleSeconds);
-                CheckThat(YandexSdk.IsPaused == false && Time.timeScale > 0,
+                CheckThat(
+                    YandexSdk.IsPaused == false && Time.timeScale > 0,
                     "Skipping an observation releases the tutorial pause");
                 yield return CheckHintLesson();
                 yield return LoadLevel(3);
@@ -360,8 +390,10 @@ namespace ShuffleCats.EditorTools
 
             HintSettings.SetEnabled(true);
             yield return LoadLevel(2);
-            yield return Wait(() => FindTutorial()?.CurrentStage == TutorialController.Stage.Hint
-                && FindOverlay() != null, availabilityTimeoutSeconds);
+            yield return Wait(
+                () => FindTutorial()?.CurrentStage == TutorialController.Stage.Hint
+                && FindOverlay() != null,
+                availabilityTimeoutSeconds);
             var tutorial = FindTutorial();
             var overlay = FindOverlay();
             var hints = UnityEngine.Object.FindObjectOfType<CatHintController>();
@@ -447,7 +479,8 @@ namespace ShuffleCats.EditorTools
             var stage = tutorial.CurrentStage;
             yield return CheckTranslations(overlay, stage.ToString());
             yield return CheckCardStability(overlay, 1f);
-            CheckThat(tutorial.Target == target && tutorial.CompletedSteps == completed,
+            CheckThat(
+                tutorial.Target == target && tutorial.CompletedSteps == completed,
                 "Target step waits for a click");
 
             foreach (Subscriber other in UnityEngine.Object.FindObjectsOfType<Subscriber>())
@@ -459,13 +492,15 @@ namespace ShuffleCats.EditorTools
                 var wrong = new PointerEventData(EventSystem.current);
                 other.Clicks.OnPointerDown(wrong);
                 other.Clicks.OnPointerClick(wrong);
-                CheckThat(other.Parking.IsMoving == false && other.transform.position == before,
+                CheckThat(
+                    other.Parking.IsMoving == false && other.transform.position == before,
                     "Wrong cat cannot move");
             }
 
             Time.timeScale = 0;
             yield return WaitSeconds(pauseTransitionSeconds);
-            CheckThat(overlay.gameObject.activeSelf == false && target.Clicks.InteractionAllowed == false,
+            CheckThat(
+                overlay.gameObject.activeSelf == false && target.Clicks.InteractionAllowed == false,
                 "Pause hides guide and blocks cats");
             Time.timeScale = 1;
             yield return WaitSeconds(pauseTransitionSeconds);
@@ -475,8 +510,11 @@ namespace ShuffleCats.EditorTools
             CheckThat(tutorial.CompletedSteps == completed, "Orphan click does not advance");
             overlay.OnPointerDown(pointer);
             CheckThat(tutorial.CompletedSteps == completed, "Press alone does not advance");
-            var second = new PointerEventData(EventSystem.current) { position = pointer.position,
-                pointerId = secondPointerId };
+            var second = new PointerEventData(EventSystem.current)
+            {
+                position = pointer.position,
+                pointerId = secondPointerId,
+            };
             overlay.OnPointerDown(second);
             overlay.OnPointerClick(second);
             CheckThat(tutorial.CompletedSteps == completed, "Second touch cannot consume the pending step");
@@ -510,8 +548,11 @@ namespace ShuffleCats.EditorTools
             yield return WaitSeconds(layoutSettleSeconds);
         }
 
-        private static IEnumerator CheckLesson(TutorialController tutorial, TutorialOverlay overlay,
-            TutorialController.Stage stage, int holes)
+        private static IEnumerator CheckLesson(
+            TutorialController tutorial,
+            TutorialOverlay overlay,
+            TutorialController.Stage stage,
+            int holes)
         {
             const float layoutSettleSeconds = 0.2f;
             const float inputSettleSeconds = 0.1f;
@@ -528,8 +569,10 @@ namespace ShuffleCats.EditorTools
             overlay.OnPointerUp(outside);
             overlay.OnPointerClick(outside);
             CheckThat(tutorial.CurrentStage == stage, "Background click cannot dismiss lesson");
-            CheckThat(UnityEngine.Object.FindObjectsOfType<Subscriber>().All(c
-                => c.Clicks.InteractionAllowed == false), "Reading lesson blocks cat launches");
+            CheckThat(
+                UnityEngine.Object.FindObjectsOfType<Subscriber>().All(c
+                => c.Clicks.InteractionAllowed == false),
+                "Reading lesson blocks cat launches");
             var button = overlay.transform.Find("Instruction/Continue").GetComponent<UnityEngine.UI.Button>();
             UnityEngine.Object.FindObjectOfType<YandexBridge>().OnGameApiPause(string.Empty);
             yield return WaitSeconds(inputSettleSeconds);
@@ -548,7 +591,8 @@ namespace ShuffleCats.EditorTools
             {
                 Localization.Select(language);
                 yield return WaitSeconds(translationSettleSeconds);
-                CheckThat(overlay.GetComponentsInChildren<TMP_Text>().Any(t => t.isTextOverflowing) == false,
+                CheckThat(
+                    overlay.GetComponentsInChildren<TMP_Text>().Any(t => t.isTextOverflowing) == false,
                     name + " text fits: " + language);
                 CheckLayout(overlay);
                 ScreenCapture.CaptureScreenshot("Library/Tutorial-" + Screen.width + "x" + Screen.height + "-" + name
@@ -613,7 +657,8 @@ namespace ShuffleCats.EditorTools
                 }
 
                 Rect bounds = Rect.MinMaxRect(lower.x, lower.y, upper.x, upper.y);
-                CheckThat(screen.Contains(bounds.min) && screen.Contains(bounds.max),
+                CheckThat(
+                    screen.Contains(bounds.min) && screen.Contains(bounds.max),
                     "All parked cats remain on screen");
             }
         }
@@ -646,11 +691,15 @@ namespace ShuffleCats.EditorTools
 
                 var point = new Vector3(pointX, pointY);
                 Vector2 screen = Camera.main.WorldToScreenPoint(sprite.transform.TransformPoint(point));
-                RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)overlay.transform, screen, null,
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    (RectTransform)overlay.transform,
+                    screen,
+                    null,
                     out Vector2 local);
                 return local;
             }).ToArray();
-            CheckThat(overlay.SpotlightRects.Any(hole => points.All(hole.Contains)),
+            CheckThat(
+                overlay.SpotlightRects.Any(hole => points.All(hole.Contains)),
                 "Complete artwork is accented: " + sprite.name);
         }
 
@@ -658,7 +707,8 @@ namespace ShuffleCats.EditorTools
         {
             var rect = (RectTransform)button.transform;
             Vector2 center = overlay.transform.InverseTransformPoint(rect.TransformPoint(rect.rect.center));
-            CheckThat(overlay.SpotlightRects.Any(hole => hole.Contains(center)),
+            CheckThat(
+                overlay.SpotlightRects.Any(hole => hole.Contains(center)),
                 "Real button is accented: " + button.name);
         }
 
@@ -669,8 +719,11 @@ namespace ShuffleCats.EditorTools
             HudCorners.Clear();
             var safe = UnityEngine.Object.FindObjectOfType<ResponsiveGameUI>().SafeRoot;
 
-            foreach (string path in new[] { "CatsCounterPanel/Counter", "LevelCounter", "WalletPanel/Total",
-                "Options/OptionsButton", "Shop/ShopButton" })
+            foreach (string path in new[]
+            {
+                "CatsCounterPanel/Counter", "LevelCounter", "WalletPanel/Total",
+                "Options/OptionsButton", "Shop/ShopButton",
+            })
             {
                 var rect = (RectTransform)safe.Find(path);
                 var corners = new Vector3[4];
@@ -703,9 +756,11 @@ namespace ShuffleCats.EditorTools
         {
             var button = overlay.transform.Find("Instruction/Continue").GetComponent<UnityEngine.UI.Button>();
             var rect = (RectTransform)button.transform;
-            var pointer = new PointerEventData(
-                EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(null,
-                rect.TransformPoint(rect.rect.center)), pointerId = -1 };
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)),
+                pointerId = -1,
+            };
             var hits = new List<RaycastResult>();
             EventSystem.current.RaycastAll(pointer, hits);
             CheckThat(hits.Count > 0 && hits[0].gameObject == button.gameObject, "Continue receives a real UI raycast");
@@ -714,9 +769,10 @@ namespace ShuffleCats.EditorTools
             ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
         }
 
-        private static PointerEventData CreateFocusPointer(TutorialOverlay overlay) => new (EventSystem.current)
+        private static PointerEventData CreateFocusPointer(TutorialOverlay overlay) => new(EventSystem.current)
         {
-            position = RectTransformUtility.WorldToScreenPoint(null,
+            position = RectTransformUtility.WorldToScreenPoint(
+                null,
                 overlay.transform.TransformPoint(overlay.SpotlightRect.center)), pointerId = -1,
         };
 
@@ -733,7 +789,8 @@ namespace ShuffleCats.EditorTools
         {
             var hits = new List<RaycastResult>();
             EventSystem.current.RaycastAll(pointer, hits);
-            CheckThat(hits.Count > 0 && hits[0].gameObject == overlay.gameObject,
+            CheckThat(
+                hits.Count > 0 && hits[0].gameObject == overlay.gameObject,
                 "Spotlight receives a real UI raycast");
         }
 
@@ -743,10 +800,12 @@ namespace ShuffleCats.EditorTools
 
             CheckGameFraming();
             CheckThat(tutorial.IsRunning == false, "Final click finishes tutorial");
-            CheckThat(UnityEngine.Object.FindObjectsOfType<Subscriber>().All(c => c.Clicks.InteractionAllowed),
+            CheckThat(
+                UnityEngine.Object.FindObjectsOfType<Subscriber>().All(c => c.Clicks.InteractionAllowed),
                 "Input restored");
             yield return Wait(() => UnityEngine.Object.FindObjectOfType<WinUI>(true).IsVisible, winTimeoutSeconds);
-            CheckThat(UnityEngine.Object.FindObjectOfType<LossUI>(true).IsVisible == false,
+            CheckThat(
+                UnityEngine.Object.FindObjectOfType<LossUI>(true).IsVisible == false,
                 "Following the guide wins level " + level);
         }
 
@@ -760,9 +819,8 @@ namespace ShuffleCats.EditorTools
             while (EditorApplication.timeSinceStartup < end)
             {
                 CheckThat(
-                    Vector2.Distance(position,
-                        overlay.Card.anchoredPosition) < cardLayoutTolerance && Vector2.Distance(size,
-                        overlay.Card.sizeDelta) < cardLayoutTolerance,
+                    Vector2.Distance(position, overlay.Card.anchoredPosition) < cardLayoutTolerance
+                    && Vector2.Distance(size, overlay.Card.sizeDelta) < cardLayoutTolerance,
                     "Tip stays fixed while cats animate",
                     false);
                 var corners = new Vector3[4];
@@ -770,8 +828,10 @@ namespace ShuffleCats.EditorTools
                 Vector2 min = overlay.transform.InverseTransformPoint(corners[0]),
                     max = overlay.transform.InverseTransformPoint(corners[2]);
                 var card = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-                CheckThat(overlay.SpotlightRects.All(hole => card.Overlaps(hole) == false),
-                    "Animated accents stay clear of the fixed tip", false);
+                CheckThat(
+                    overlay.SpotlightRects.All(hole => card.Overlaps(hole) == false),
+                    "Animated accents stay clear of the fixed tip",
+                    false);
                 yield return null;
             }
 

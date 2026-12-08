@@ -1,5 +1,3 @@
-
-
 namespace ShuffleCats.Parking
 {
     public enum CellOccupancy

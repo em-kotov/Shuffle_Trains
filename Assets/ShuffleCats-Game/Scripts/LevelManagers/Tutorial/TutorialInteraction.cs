@@ -1,22 +1,26 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Car.Input;
 using ShuffleCats.Car.Subscribers;
 using ShuffleCats.UI.UIHandlers;
 using ShuffleCats.Yandex;
+using UnityEngine;
 using Stage = ShuffleCats.LevelManagers.Tutorial.TutorialController.Stage;
 
 namespace ShuffleCats.LevelManagers.Tutorial
 {
     internal sealed class TutorialInteraction
     {
-        private readonly Dictionary<ClickDetector, bool> InitialInput = new ();
+        private readonly Dictionary<ClickDetector, bool> InitialInput = new();
         private readonly UIPanel[] Panels;
         private readonly Action TargetClicked;
 
-        private TutorialInteraction(OptionsUI options, UIPanel[] panels, RectTransform safeRoot,
-            IReadOnlyList<Subscriber> cats, Action onTargetClicked)
+        private TutorialInteraction(
+            OptionsUI options,
+            UIPanel[] panels,
+            RectTransform safeRoot,
+            IReadOnlyList<Subscriber> cats,
+            Action onTargetClicked)
         {
             Options = options;
             CapacityIndicator = safeRoot.Find("CatsCounterPanel/Counter/BgIconPrimary") as RectTransform;
@@ -36,8 +40,12 @@ namespace ShuffleCats.LevelManagers.Tutorial
 
         public Subscriber Target { get; private set; }
 
-        public static bool TryCreate(Canvas canvas, OptionsUI options, UIPanel[] panels,
-            IReadOnlyList<Subscriber> cats, Action onTargetClicked,
+        public static bool TryCreate(
+            Canvas canvas,
+            OptionsUI options,
+            UIPanel[] panels,
+            IReadOnlyList<Subscriber> cats,
+            Action onTargetClicked,
             out TutorialInteraction interaction)
         {
             interaction = null;
@@ -62,17 +70,6 @@ namespace ShuffleCats.LevelManagers.Tutorial
                 return false;
 
             return ArePanelsClear(guidingSettings);
-        }
-
-        private bool ArePanelsClear(bool allowSettings)
-        {
-            foreach (UIPanel panel in Panels)
-            {
-                if (panel != null && panel.BlocksGameplay && !(allowSettings && panel == Options))
-                    return false;
-            }
-
-            return true;
         }
 
         public void SetTarget(Subscriber target)
@@ -103,6 +100,17 @@ namespace ShuffleCats.LevelManagers.Tutorial
                 if (pair.Key != null)
                     pair.Key.InteractionAllowed = pair.Value;
             }
+        }
+
+        private bool ArePanelsClear(bool allowSettings)
+        {
+            foreach (UIPanel panel in Panels)
+            {
+                if (panel != null && panel.BlocksGameplay && !(allowSettings && panel == Options))
+                    return false;
+            }
+
+            return true;
         }
     }
 }

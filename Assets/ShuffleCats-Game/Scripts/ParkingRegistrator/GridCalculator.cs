@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Car.Parking;
+using UnityEngine;
 
 namespace ShuffleCats.Parking
 {
@@ -182,7 +182,9 @@ namespace ShuffleCats.Parking
                 for (int y = firstIndex; y < _height; y++)
                 {
                     Vector3 cellCenter = GridToWorld(new Vector2Int(x, y));
-                    Gizmos.DrawWireCube(cellCenter, new Vector3(
+                    Gizmos.DrawWireCube(
+                        cellCenter,
+                        new Vector3(
                         _cellSize * sideMultiplier,
                         ySize,
                         _cellSize * sideMultiplier));

@@ -1,9 +1,9 @@
-using UnityEngine;
-using UnityEngine.UI;
 using ShuffleCats.Audio;
 using ShuffleCats.GameManagers;
 using ShuffleCats.Languages;
 using ShuffleCats.Yandex;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace ShuffleCats.UI.UIHandlers
 {
@@ -37,6 +37,8 @@ namespace ShuffleCats.UI.UIHandlers
             label.text = $"{percent}%";
         }
 
+        private static void OnRestartClicked() => Restarter.ReloadScene();
+
         private void Awake()
         {
             Transform panel = _closeButton.transform.parent;
@@ -55,8 +57,6 @@ namespace ShuffleCats.UI.UIHandlers
             if (_sfxSlider != null)
                 _sfxVolumeLabel = _sfxSlider.GetComponentInChildren<TMPro.TMP_Text>(true);
         }
-
-        private static void OnRestartClicked() => Restarter.ReloadScene();
 
         private void OnEnable()
         {
@@ -198,7 +198,10 @@ namespace ShuffleCats.UI.UIHandlers
                 return;
 
             RectTransform root = UIRectFactory.CreateCentered(
-                "HintsToggle", panel, new Vector2(-112, -155), new Vector2(112, 86));
+                "HintsToggle",
+                panel,
+                new Vector2(-112, -155),
+                new Vector2(112, 86));
             var hitArea = root.gameObject.AddComponent<UnityEngine.UI.Image>();
             hitArea.color = Color.clear;
             _hintsToggle = root.gameObject.AddComponent<UnityEngine.UI.Toggle>();
@@ -210,7 +213,10 @@ namespace ShuffleCats.UI.UIHandlers
             RefreshHintsLamp();
 
             RectTransform box = UIRectFactory.CreateCentered(
-                "Background", root, new Vector2(23, 23), Vector2.one * checkboxSize);
+                "Background",
+                root,
+                new Vector2(23, 23),
+                Vector2.one * checkboxSize);
             var background = box.gameObject.AddComponent<UnityEngine.UI.Image>();
 
             if (source.targetGraphic is UnityEngine.UI.Image sourceBackground)
@@ -222,7 +228,10 @@ namespace ShuffleCats.UI.UIHandlers
 
             background.raycastTarget = false;
             RectTransform check = UIRectFactory.CreateCentered(
-                "Checkmark", box, Vector2.zero, Vector2.one * checkboxSize);
+                "Checkmark",
+                box,
+                Vector2.zero,
+                Vector2.one * checkboxSize);
             var checkmark = check.gameObject.AddComponent<UnityEngine.UI.Image>();
 
             if (source.graphic is UnityEngine.UI.Image sourceCheck)

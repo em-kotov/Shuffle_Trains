@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
 using ShuffleCats.Passengers;
 using ShuffleCats.Sorting;
+using UnityEngine;
 
 namespace ShuffleCats.Car.Sorting
 {
     public sealed class PassengerTracker
     {
-        private readonly SeatTracker Seats = new ();
+        private readonly SeatTracker Seats = new();
         private List<Passenger> _wrongPassengers;
         private List<Passenger> _rightPassengers;
         private List<Transform> _holdPoints;
@@ -17,6 +17,8 @@ namespace ShuffleCats.Car.Sorting
         public int RightPassengerCount => _rightPassengers.Count;
 
         public IReadOnlyList<Passenger> WrongPassengers => _wrongPassengers;
+
+        public IReadOnlyList<CatColor> WrongPassengerColors => _wrongPassengersColors;
 
         public int[] CopyWrongPassengerColors()
         {
@@ -30,12 +32,12 @@ namespace ShuffleCats.Car.Sorting
 
         public void Initialize(List<Passenger> passengers, List<Transform> holdPoints)
         {
-            _wrongPassengers = new ();
-            _wrongPassengersColors = new ();
+            _wrongPassengers = new();
+            _wrongPassengersColors = new();
             InitializeWrongPassengers(passengers);
 
             _holdPoints = holdPoints;
-            _rightPassengers = new (holdPoints.Count);
+            _rightPassengers = new(holdPoints.Count);
             Seats.Initialize(_wrongPassengers, _holdPoints);
         }
 
@@ -78,8 +80,6 @@ namespace ShuffleCats.Car.Sorting
         {
             return _wrongPassengers.Any(passenger => passenger.CatColor == catColor);
         }
-
-        public IReadOnlyList<CatColor> WrongPassengerColors => _wrongPassengersColors;
 
         private List<Passenger> GetPassengersByColor(CatColor color, int count)
         {

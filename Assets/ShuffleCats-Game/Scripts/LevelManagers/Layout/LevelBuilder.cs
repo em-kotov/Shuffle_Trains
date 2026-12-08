@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Car.Subscribers;
 using ShuffleCats.Sorting;
+using UnityEngine;
 
 namespace ShuffleCats.LevelManagers.Layout
 {
@@ -12,7 +12,7 @@ namespace ShuffleCats.LevelManagers.Layout
 
         public List<Subscriber> BuildCats(LevelConfig gridConfig, IReadOnlyList<CatPlacement> cats)
         {
-            List<Subscriber> result = new ();
+            List<Subscriber> result = new();
             Transform catsParent = _catsParent != null ? _catsParent : transform;
 
             if (gridConfig == null || cats == null)

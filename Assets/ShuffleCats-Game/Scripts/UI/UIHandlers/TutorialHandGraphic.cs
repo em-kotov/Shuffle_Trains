@@ -8,18 +8,18 @@ namespace ShuffleCats.UI.UIHandlers
         private static readonly Color Outline = new Color32(79, 60, 51, 255);
         private static readonly Color Fill = new Color32(255, 253, 244, 255);
 
-        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
+        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper vh)
         {
             const float outlineWidth = 2.4f;
 
-            mesh.Clear();
-            Glove(mesh, new Vector2(2, -3), 3, new Color32(0, 0, 0, 65));
-            Glove(mesh, Vector2.zero, outlineWidth, Outline);
-            Glove(mesh, Vector2.zero, 0, Fill);
-            DrawCapsule(mesh, new Vector2(11, -27), new Vector2(11, -40), 1, Outline);
-            DrawCapsule(mesh, new Vector2(21, -31), new Vector2(21, -41), 1, Outline);
-            DrawCapsule(mesh, new Vector2(30, -36), new Vector2(30, -43), 1, Outline);
-            DrawCapsule(mesh, new Vector2(3, -58), new Vector2(28, -58), 1.2f, Outline);
+            vh.Clear();
+            Glove(vh, new Vector2(2, -3), 3, new Color32(0, 0, 0, 65));
+            Glove(vh, Vector2.zero, outlineWidth, Outline);
+            Glove(vh, Vector2.zero, 0, Fill);
+            DrawCapsule(vh, new Vector2(11, -27), new Vector2(11, -40), 1, Outline);
+            DrawCapsule(vh, new Vector2(21, -31), new Vector2(21, -41), 1, Outline);
+            DrawCapsule(vh, new Vector2(30, -36), new Vector2(30, -43), 1, Outline);
+            DrawCapsule(vh, new Vector2(3, -58), new Vector2(28, -58), 1.2f, Outline);
         }
 
         private static void Glove(UnityEngine.UI.VertexHelper mesh, Vector2 offset, float stroke, Color tint)
@@ -33,7 +33,11 @@ namespace ShuffleCats.UI.UIHandlers
             DrawCapsule(mesh, offset + new Vector2(6, -55), offset + new Vector2(25, -55), 8 + stroke, tint);
         }
 
-        private static void DrawCapsule(UnityEngine.UI.VertexHelper mesh, Vector2 from, Vector2 to, float radius,
+        private static void DrawCapsule(
+            UnityEngine.UI.VertexHelper mesh,
+            Vector2 from,
+            Vector2 to,
+            float radius,
             Color tint)
         {
             int start = mesh.currentVertCount;
@@ -68,7 +72,9 @@ namespace ShuffleCats.UI.UIHandlers
                         capCenter = from;
                     }
 
-                    mesh.AddVert(capCenter + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius), tint,
+                    mesh.AddVert(
+                        capCenter + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius),
+                        tint,
                         Vector2.zero);
                 }
             }

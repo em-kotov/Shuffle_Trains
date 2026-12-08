@@ -1,5 +1,3 @@
-
-
 namespace ShuffleCats.Sorting
 {
     public enum CatColor

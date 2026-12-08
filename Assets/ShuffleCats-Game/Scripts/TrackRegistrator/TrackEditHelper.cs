@@ -34,7 +34,7 @@ namespace ShuffleCats.Tracks
             if (_carLength != _segmentLength)
             {
                 _carLength = _segmentLength;
-                _size = new (_carLength, _carLength, _carLength);
+                _size = new(_carLength, _carLength, _carLength);
             }
         }
     }

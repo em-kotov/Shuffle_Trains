@@ -1,5 +1,5 @@
-using UnityEngine;
 using ShuffleCats.Themes;
+using UnityEngine;
 
 namespace ShuffleCats.Utility
 {
@@ -25,6 +25,13 @@ namespace ShuffleCats.Utility
         private Rect _gameplayArea = new Rect(0, 0, 1, 1);
         private float _verticalAlignment = 0.5f;
         private ThemeApplier _theme;
+
+        public void SetGameplayArea(Rect area, float verticalAlignment = 0.5f)
+        {
+            _gameplayArea = area;
+            _verticalAlignment = Mathf.Clamp01(verticalAlignment);
+            Fit();
+        }
 
         private void Awake()
         {
@@ -60,13 +67,6 @@ namespace ShuffleCats.Utility
                 Fit();
         }
 
-        public void SetGameplayArea(Rect area, float verticalAlignment = 0.5f)
-        {
-            _gameplayArea = area;
-            _verticalAlignment = Mathf.Clamp01(verticalAlignment);
-            Fit();
-        }
-
         private void Fit()
         {
             const float minimumViewportFraction = 0.01f;
@@ -89,7 +89,8 @@ namespace ShuffleCats.Utility
             float sizeForWidth = (_minVisibleWidth * (1f + _padding) * 0.5f)
                 / (_camera.aspect * Mathf.Max(minimumViewportFraction, _gameplayArea.width));
 
-            _camera.orthographicSize = Mathf.Max(_baseSize / Mathf.Max(minimumViewportFraction, _gameplayArea.height),
+            _camera.orthographicSize = Mathf.Max(
+                _baseSize / Mathf.Max(minimumViewportFraction, _gameplayArea.height),
                 sizeForWidth);
 
             if (Application.isPlaying)

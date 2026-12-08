@@ -1,8 +1,8 @@
+using ShuffleCats.GameManagers;
+using ShuffleCats.Languages;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using ShuffleCats.GameManagers;
-using ShuffleCats.Languages;
 
 namespace ShuffleCats.UI.UIHandlers
 {
@@ -12,20 +12,6 @@ namespace ShuffleCats.UI.UIHandlers
         [SerializeField] private Button _nextButton;
 
         private int _playedIndex;
-
-        private void OnNextClicked() => LevelLoader.LoadNextLevel(_playedIndex);
-
-        private void OnEnable()
-        {
-            _nextButton.onClick.AddListener(OnNextClicked);
-            _nextButton.onClick.AddListener(OnButtonClicked);
-        }
-
-        private void OnDisable()
-        {
-            _nextButton.onClick.RemoveListener(OnNextClicked);
-            _nextButton.onClick.RemoveListener(OnButtonClicked);
-        }
 
         public void ShowWindow(int levelNumber)
         {
@@ -42,6 +28,20 @@ namespace ShuffleCats.UI.UIHandlers
             _playedIndex = playedIndex;
             _nextButton.interactable = false;
             this.Hide();
+        }
+
+        private void OnNextClicked() => LevelLoader.LoadNextLevel(_playedIndex);
+
+        private void OnEnable()
+        {
+            _nextButton.onClick.AddListener(OnNextClicked);
+            _nextButton.onClick.AddListener(OnButtonClicked);
+        }
+
+        private void OnDisable()
+        {
+            _nextButton.onClick.RemoveListener(OnNextClicked);
+            _nextButton.onClick.RemoveListener(OnButtonClicked);
         }
 
         private void ShowText(int levelNumber)

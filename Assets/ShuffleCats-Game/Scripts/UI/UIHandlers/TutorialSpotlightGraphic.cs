@@ -9,9 +9,9 @@ namespace ShuffleCats.UI.UIHandlers
         private const float Radius = 16;
         private static readonly Color Shade = new Color32(20, 24, 37, 190);
         private static readonly Color Rim = new Color32(255, 221, 120, 255);
-        private readonly List<Rect> Holes = new ();
-        private readonly List<float> Columns = new ();
-        private readonly List<Rect> Bands = new ();
+        private readonly List<Rect> Holes = new();
+        private readonly List<float> Columns = new();
+        private readonly List<Rect> Bands = new();
 
         public static bool Contains(Rect hole, Vector2 point)
         {
@@ -35,9 +35,9 @@ namespace ShuffleCats.UI.UIHandlers
             SetVerticesDirty();
         }
 
-        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
+        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper vh)
         {
-            mesh.Clear();
+            vh.Clear();
 
             if (Holes.Count == 0)
                 return;
@@ -76,18 +76,18 @@ namespace ShuffleCats.UI.UIHandlers
 
                 foreach (Rect hole in Bands)
                 {
-                    DrawQuad(mesh, Rect.MinMaxRect(left, bottom, right, Mathf.Clamp(hole.yMin, all.yMin, all.yMax)));
+                    DrawQuad(vh, Rect.MinMaxRect(left, bottom, right, Mathf.Clamp(hole.yMin, all.yMin, all.yMax)));
                     bottom = Mathf.Max(bottom, Mathf.Min(hole.yMax, all.yMax));
                 }
 
-                DrawQuad(mesh, Rect.MinMaxRect(left, bottom, right, all.yMax));
+                DrawQuad(vh, Rect.MinMaxRect(left, bottom, right, all.yMax));
             }
 
             foreach (Rect hole in Holes)
-                DrawHole(mesh, hole, false);
+                DrawHole(vh, hole, false);
 
             foreach (Rect hole in Holes)
-                DrawHole(mesh, hole, true);
+                DrawHole(vh, hole, true);
         }
 
         private static void DrawHole(UnityEngine.UI.VertexHelper mesh, Rect hole, bool drawRim)

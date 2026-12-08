@@ -13,6 +13,26 @@ namespace ShuffleCats.UI.Effects
         private readonly Burst[] Bursts = new Burst[Capacity];
         private int _nextBurst;
 
+        protected override void Awake()
+        {
+            base.Awake();
+            raycastTarget = false;
+        }
+
+        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper vh)
+        {
+            vh.Clear();
+
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (Bursts[i].Active == false)
+                    continue;
+
+                float progress = Mathf.Clamp01((Time.unscaledTime - Bursts[i].StartedAt) / Duration);
+                DrawBurst(vh, Bursts[i].Position, progress);
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Install()
         {
@@ -31,63 +51,6 @@ namespace ShuffleCats.UI.Effects
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
-        }
-
-        private void Update()
-        {
-            if (Application.isFocused)
-            {
-                if (Input.touchCount > 0)
-                {
-                    for (int i = 0; i < Input.touchCount; i++)
-                    {
-                        Touch touch = Input.GetTouch(i);
-
-                        if (touch.phase == TouchPhase.Began)
-                            Emit(touch.position);
-                    }
-                }
-                else if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))
-                {
-                    Emit(Input.mousePosition);
-                }
-            }
-
-            bool changed = false;
-
-            for (int i = 0; i < Capacity; i++)
-            {
-                if (Bursts[i].Active == false)
-                    continue;
-
-                changed = true;
-
-                if (Time.unscaledTime - Bursts[i].StartedAt >= Duration)
-                    Bursts[i].Active = false;
-            }
-
-            if (changed)
-                SetVerticesDirty();
-        }
-
-        protected override void Awake()
-        {
-            base.Awake();
-            raycastTarget = false;
-        }
-
-        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
-        {
-            mesh.Clear();
-
-            for (int i = 0; i < Capacity; i++)
-            {
-                if (Bursts[i].Active == false)
-                    continue;
-
-                float progress = Mathf.Clamp01((Time.unscaledTime - Bursts[i].StartedAt) / Duration);
-                DrawBurst(mesh, Bursts[i].Position, progress);
-            }
         }
 
         private static void DrawBurst(UnityEngine.UI.VertexHelper mesh, Vector2 center, float progress)
@@ -201,6 +164,43 @@ namespace ShuffleCats.UI.Effects
             }
         }
 
+        private void Update()
+        {
+            if (Application.isFocused)
+            {
+                if (Input.touchCount > 0)
+                {
+                    for (int i = 0; i < Input.touchCount; i++)
+                    {
+                        Touch touch = Input.GetTouch(i);
+
+                        if (touch.phase == TouchPhase.Began)
+                            Emit(touch.position);
+                    }
+                }
+                else if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))
+                {
+                    Emit(Input.mousePosition);
+                }
+            }
+
+            bool changed = false;
+
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (Bursts[i].Active == false)
+                    continue;
+
+                changed = true;
+
+                if (Time.unscaledTime - Bursts[i].StartedAt >= Duration)
+                    Bursts[i].Active = false;
+            }
+
+            if (changed)
+                SetVerticesDirty();
+        }
+
         private void Emit(Vector2 screenPosition)
         {
             if (screenPosition.x < 0 || screenPosition.y < 0
@@ -208,7 +208,10 @@ namespace ShuffleCats.UI.Effects
                 return;
 
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                    rectTransform, screenPosition, null, out Vector2 localPosition) == false)
+                rectTransform,
+                screenPosition,
+                null,
+                out Vector2 localPosition) == false)
                 return;
 
             Bursts[_nextBurst] = new Burst

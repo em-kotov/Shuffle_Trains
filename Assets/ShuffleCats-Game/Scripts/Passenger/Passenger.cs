@@ -1,6 +1,6 @@
-using UnityEngine;
 using ShuffleCats.Sorting;
 using ShuffleCats.Utility;
+using UnityEngine;
 
 namespace ShuffleCats.Passengers
 {

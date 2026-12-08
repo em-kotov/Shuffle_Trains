@@ -10,10 +10,6 @@ namespace ShuffleCats.Languages
     {
         private static LocalizationBinder _instance;
 
-        private void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
-
-        private void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
-
         public static void Create()
         {
             if (_instance != null)
@@ -79,6 +75,10 @@ namespace ShuffleCats.Languages
             label.text = Localization.Format(key, arguments);
             binding.RefreshString();
         }
+
+        private void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
+
+        private void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Apply(scene);
     }

@@ -1,11 +1,11 @@
 using System;
 using System.Collections;
-using Unity.Mathematics;
-using UnityEngine;
-using UnityEngine.Splines;
 using ShuffleCats.Car.Movement;
 using ShuffleCats.Parking;
 using ShuffleCats.Tracks;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Splines;
 
 namespace ShuffleCats.Car.Splines
 {
@@ -37,8 +37,6 @@ namespace ShuffleCats.Car.Splines
         public bool HasEnteredTrack { get; private set; }
 
         public bool IsOnExit { get; private set; }
-
-        private void Awake() => _carsMask = LayerMask.GetMask("Cars");
 
         public void Initialize(
             Mover mover,
@@ -99,9 +97,14 @@ namespace ShuffleCats.Car.Splines
             _trackRegistrator.Unregister();
         }
 
+        private void Awake() => _carsMask = LayerMask.GetMask("Cars");
+
         private IEnumerator SwitchSplineRoutine()
         {
-            Vector3 target = _splineOperator.PrepareSwitchToNearest(_exitTrack, _carHead.position, _speed,
+            Vector3 target = _splineOperator.PrepareSwitchToNearest(
+                _exitTrack,
+                _carHead.position,
+                _speed,
                 out float targetT);
 
             yield return _mover.MoveTo(target);

@@ -20,10 +20,12 @@ namespace ShuffleCats.LevelManagers.Tutorial
             return null;
         }
 
-        public static Subscriber FindDemoCat(IReadOnlyList<Subscriber> cats, TrackRegistrator track,
+        public static Subscriber FindDemoCat(
+            IReadOnlyList<Subscriber> cats,
+            TrackRegistrator track,
             ParkingRegistrator parking)
         {
-            if (track.HasAvailableSlot() == false || parking.HasMovingCars)
+            if (track.HasAvailableSlot() == false || parking.HasMovingCars())
                 return null;
 
             foreach (Subscriber cat in cats)

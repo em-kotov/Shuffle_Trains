@@ -1,7 +1,7 @@
-using UnityEngine;
-using UnityEngine.Rendering;
 using ShuffleCats.Sorting;
 using ShuffleCats.Utility;
+using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ShuffleCats.Car.Effects
 {
@@ -179,7 +179,8 @@ namespace ShuffleCats.Car.Effects
                 float distance = progress * length;
                 Vector3 pathPosition = SampleRoundedPath(distance, roundingRadius) +
                     (anchorCorrection * Mathf.Exp(-distance / roundingRadius));
-                Centers[i] = _head.position + spriteOffset + Vector3.ProjectOnPlane(pathPosition - _head.position,
+                Centers[i] = _head.position + spriteOffset + Vector3.ProjectOnPlane(
+                    pathPosition - _head.position,
                     normal);
             }
 

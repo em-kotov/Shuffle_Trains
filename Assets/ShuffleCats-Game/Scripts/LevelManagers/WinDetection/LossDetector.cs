@@ -1,9 +1,9 @@
 using System.Collections;
-using UnityEngine;
 using ShuffleCats.Parking;
 using ShuffleCats.Sorting;
 using ShuffleCats.Tracks;
 using ShuffleCats.UI.UIHandlers;
+using UnityEngine;
 
 namespace ShuffleCats.LevelManagers.WinDetection
 {
@@ -19,17 +19,6 @@ namespace ShuffleCats.LevelManagers.WinDetection
 
         public bool TutorialOwnsDeadlock { get; set; }
 
-        private void OnEnable()
-        {
-            if (_isInitialized)
-                StartChecking();
-        }
-
-        private void OnDisable()
-        {
-            StopChecking();
-        }
-
         public void Initialize(
             ParkingRegistrator parkingRegistrator,
             SorterRegistrator sorterRegistrator,
@@ -43,6 +32,19 @@ namespace ShuffleCats.LevelManagers.WinDetection
 
             if (isActiveAndEnabled)
                 StartChecking();
+        }
+
+        public bool IsTrackDeadlocked(int occupiedSlots) => _sorterRegistrator.IsTrackDeadlocked(occupiedSlots);
+
+        private void OnEnable()
+        {
+            if (_isInitialized)
+                StartChecking();
+        }
+
+        private void OnDisable()
+        {
+            StopChecking();
         }
 
         private void StartChecking()
@@ -74,8 +76,6 @@ namespace ShuffleCats.LevelManagers.WinDetection
                 ShowWindow();
         }
 
-        public bool IsTrackDeadlocked(int occupiedSlots) => _sorterRegistrator.IsTrackDeadlocked(occupiedSlots);
-
         private bool ShouldShowLoss()
         {
             if (TutorialOwnsDeadlock)
@@ -86,7 +86,7 @@ namespace ShuffleCats.LevelManagers.WinDetection
             if (stalledTrack && !_trackRegistrator.HasAvailableSlot())
                 return true;
 
-            return (trackCount == 0 || stalledTrack) && !_parkingRegistrator.HasMovingCars
+            return (trackCount == 0 || stalledTrack) && !_parkingRegistrator.HasMovingCars()
                 && !_parkingRegistrator.CanAnyCarMove();
         }
 

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.GameManagers;
+using UnityEngine;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
 using System.Runtime.InteropServices;
@@ -13,7 +13,7 @@ namespace ShuffleCats.Yandex
     {
         public const string TechnicalName = "levelsCompleted";
         private const float RequestTimeout = 45f;
-        private static readonly Dictionary<int, PendingLeaderboardRequest> Pending = new ();
+        private static readonly Dictionary<int, PendingLeaderboardRequest> Pending = new();
         private static int _nextId;
         private static bool _scoreDirty;
         private static bool _submitting;
@@ -57,22 +57,6 @@ namespace ShuffleCats.Yandex
             SubmitScore();
         }
 
-        private static void SubmitScore()
-        {
-            const float submitRetryDelaySeconds = 30f;
-
-            _submitting = true;
-            int score = LevelProgress.BestCompletedLevel;
-            Send("submit", result =>
-            {
-                _submitting = false;
-                _nextSubmitAt = Time.realtimeSinceStartup + submitRetryDelaySeconds;
-
-                _scoreDirty = result.Status != "unauthorized" &&
-                    (result.Succeeded == false || LevelProgress.BestCompletedLevel > score);
-            });
-        }
-
         internal static void Receive(string json)
         {
             try
@@ -95,6 +79,24 @@ namespace ShuffleCats.Yandex
             _nextSubmitAt = 0;
         }
 
+        private static void SubmitScore()
+        {
+            const float submitRetryDelaySeconds = 30f;
+
+            _submitting = true;
+            int score = LevelProgress.BestCompletedLevel;
+            Send(
+                "submit",
+                result =>
+            {
+                _submitting = false;
+                _nextSubmitAt = Time.realtimeSinceStartup + submitRetryDelaySeconds;
+
+                _scoreDirty = result.Status != "unauthorized" &&
+                    (result.Succeeded == false || LevelProgress.BestCompletedLevel > score);
+            });
+        }
+
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
         private static extern void YG_LeaderboardRequest(string json);
@@ -108,8 +110,11 @@ namespace ShuffleCats.Yandex
                 return;
             }
 
-            var request = new LeaderboardRequest { Id = ++_nextId, Action = action,
-                Score = LevelProgress.BestCompletedLevel };
+            var request = new LeaderboardRequest
+            {
+                Id = ++_nextId, Action = action,
+                Score = LevelProgress.BestCompletedLevel,
+            };
             PendingLeaderboardRequest pendingRequest = new PendingLeaderboardRequest();
 
             if (action == "authorize")
@@ -143,112 +148,5 @@ namespace ShuffleCats.Yandex
 
             request.Callback?.Invoke(result);
         }
-    }
-
-    // Keep serialized field names in leaderboard messages unchanged: JsonUtility uses them as JSON keys.
-    [Serializable]
-    public class LeaderboardEntry
-    {
-        [SerializeField]
-        private int rank;
-
-        [SerializeField]
-        private int score;
-
-        [SerializeField]
-        private string name;
-
-        [SerializeField]
-        private bool isUser;
-
-        public int Rank { get => rank; set => rank = value; }
-
-        public int Score { get => score; set => score = value; }
-
-        public string Name { get => name; set => name = value; }
-
-        public bool IsUser { get => isUser; set => isUser = value; }
-    }
-
-    [Serializable]
-    public class LeaderboardResult
-    {
-        [SerializeField]
-        private int id;
-
-        [SerializeField]
-        private string status;
-
-        [SerializeField]
-        private bool authorized;
-
-        [SerializeField]
-        private bool authorizationKnown;
-
-        [SerializeField]
-        private int userRank;
-
-        [SerializeField]
-        private int bestScore;
-
-        [SerializeField]
-        private int retryAfter;
-
-        [SerializeField]
-        private string scoreStatus;
-
-        [SerializeField]
-        private LeaderboardEntry[] entries = Array.Empty<LeaderboardEntry>();
-
-        public int Id { get => id; set => id = value; }
-
-        public string Status { get => status; set => status = value; }
-
-        public bool Authorized { get => authorized; set => authorized = value; }
-
-        public bool AuthorizationKnown { get => authorizationKnown; set => authorizationKnown = value; }
-
-        public int UserRank { get => userRank; set => userRank = value; }
-
-        public int BestScore { get => bestScore; set => bestScore = value; }
-
-        public int RetryAfter { get => retryAfter; set => retryAfter = value; }
-
-        public string ScoreStatus { get => scoreStatus; set => scoreStatus = value; }
-
-        public LeaderboardEntry[] Entries { get => entries; set => entries = value; }
-
-        public bool Succeeded => Status == "ok";
-    }
-
-    [Serializable]
-    internal class LeaderboardRequest
-    {
-        [SerializeField]
-        private int id;
-
-        [SerializeField]
-        private string action;
-
-        [SerializeField]
-        private string name = YandexLeaderboard.TechnicalName;
-
-        [SerializeField]
-        private int score;
-
-        public int Id { get => id; set => id = value; }
-
-        public string Action { get => action; set => action = value; }
-
-        public string Name { get => name; set => name = value; }
-
-        public int Score { get => score; set => score = value; }
-    }
-
-    internal class PendingLeaderboardRequest
-    {
-        public float Deadline { get; set; }
-
-        public Action<LeaderboardResult> Callback { get; set; }
     }
 }

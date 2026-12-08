@@ -1,7 +1,7 @@
 using System;
-using UnityEngine;
-using ShuffleCats.Themes;
 using ShuffleCats.GameManagers;
+using ShuffleCats.Themes;
+using UnityEngine;
 
 namespace ShuffleCats.Shopping
 {
@@ -15,12 +15,6 @@ namespace ShuffleCats.Shopping
         public event Action Changed;
 
         public ShopCatalog Catalog => _catalog;
-
-        private void OnEnable() => LocalSave.Restored += OnSaveRestored;
-
-        private void OnDisable() => LocalSave.Restored -= OnSaveRestored;
-
-        private void OnSaveRestored() => Changed?.Invoke();
 
         public void Initialize(IWalletSpender wallet, IShopRepository repository)
         {
@@ -62,5 +56,11 @@ namespace ShuffleCats.Shopping
             _repository.SetEquipped(theme.Id);
             Changed?.Invoke();
         }
+
+        private void OnEnable() => LocalSave.Restored += OnSaveRestored;
+
+        private void OnDisable() => LocalSave.Restored -= OnSaveRestored;
+
+        private void OnSaveRestored() => Changed?.Invoke();
     }
 }

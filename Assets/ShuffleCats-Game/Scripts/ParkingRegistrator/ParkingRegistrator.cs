@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Car.Parking;
+using UnityEngine;
 
 namespace ShuffleCats.Parking
 {
@@ -18,40 +18,6 @@ namespace ShuffleCats.Parking
         private ParkingCar[,] _gridCells;
         private List<ParkingCar> _parkingCars;
         private float _cellSize;
-
-        public float TrackSpeedMultiplier
-        {
-            get
-            {
-                float normalMultiplier = Mathf.Max(1f, _normalTrackSpeedMultiplier);
-                float finalMultiplier;
-
-                if (_parkingCars != null && _parkingCars.Count == 0)
-                {
-                    finalMultiplier = Mathf.Max(1f, _finalCatsSpeedMultiplier);
-                }
-                else
-                {
-                    finalMultiplier = 1f;
-                }
-
-                return normalMultiplier * finalMultiplier;
-            }
-        }
-
-        public bool HasMovingCars
-        {
-            get
-            {
-                foreach (ParkingCar car in _parkingCars)
-                {
-                    if (car != null && car.IsMoving)
-                        return true;
-                }
-
-                return false;
-            }
-        }
 
         public void Initialize(
             int width,
@@ -74,7 +40,7 @@ namespace ShuffleCats.Parking
                 axisYLevel,
                 this);
             _gridCells = _gridCalculator.InitializeGrid();
-            _parkingCars = new ();
+            _parkingCars = new();
         }
 
         public void RegisterCar(Vector3 newPosition, ParkingCar car)
@@ -130,13 +96,6 @@ namespace ShuffleCats.Parking
                 _parkingCars.Remove(car);
         }
 
-        private List<Vector2Int> GetTailCells(Vector3 current, CarOrientation orientation, float sign, float length)
-        {
-            float tailDistance = (length - 1f) * _cellSize;
-            Vector3 target = _gridCalculator.CalculateTargetPosition(current, orientation, -sign, tailDistance);
-            return _gridCalculator.GetVisitedCells(target, current);
-        }
-
         public void RegisterTail(
             ParkingCar car,
             Vector3 current,
@@ -179,7 +138,12 @@ namespace ShuffleCats.Parking
             out CellOccupancy cellOccupancy,
             out ParkingCar bumpedCar)
         {
-            return _gridCalculator.GetFurthestCellToMove(car, currentPosition, orientation, sign, out cellOccupancy,
+            return _gridCalculator.GetFurthestCellToMove(
+                car,
+                currentPosition,
+                orientation,
+                sign,
+                out cellOccupancy,
                 out bumpedCar);
         }
 
@@ -208,6 +172,34 @@ namespace ShuffleCats.Parking
             return blockers;
         }
 
+        public float GetTrackSpeedMultiplier()
+        {
+            float normalMultiplier = Mathf.Max(1f, _normalTrackSpeedMultiplier);
+            float finalMultiplier;
+
+            if (_parkingCars != null && _parkingCars.Count == 0)
+            {
+                finalMultiplier = Mathf.Max(1f, _finalCatsSpeedMultiplier);
+            }
+            else
+            {
+                finalMultiplier = 1f;
+            }
+
+            return normalMultiplier * finalMultiplier;
+        }
+
+        public bool HasMovingCars()
+        {
+            foreach (ParkingCar car in _parkingCars)
+            {
+                if (car != null && car.IsMoving)
+                    return true;
+            }
+
+            return false;
+        }
+
         public bool CanAnyCarMove()
         {
             if (_parkingCars.Count == 0)
@@ -224,6 +216,13 @@ namespace ShuffleCats.Parking
             }
 
             return false;
+        }
+
+        private List<Vector2Int> GetTailCells(Vector3 current, CarOrientation orientation, float sign, float length)
+        {
+            float tailDistance = (length - 1f) * _cellSize;
+            Vector3 target = _gridCalculator.CalculateTargetPosition(current, orientation, -sign, tailDistance);
+            return _gridCalculator.GetVisitedCells(target, current);
         }
     }
 }

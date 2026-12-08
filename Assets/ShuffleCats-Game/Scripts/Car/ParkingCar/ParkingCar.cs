@@ -1,16 +1,14 @@
 using System;
 using System.Collections;
-using UnityEngine;
 using ShuffleCats.Audio;
 using ShuffleCats.Car.Movement;
 using ShuffleCats.Parking;
+using UnityEngine;
 
 namespace ShuffleCats.Car.Parking
 {
     public class ParkingCar : MonoBehaviour
     {
-        public IMeowAudio MeowAudio { private get; set; }
-
         private ParkingRegistrator _parkingRegistrator;
         private Mover _mover;
         private CarOrientation _orientation = CarOrientation.Horizontal;
@@ -27,6 +25,8 @@ namespace ShuffleCats.Car.Parking
         public event Action<Vector2> BumpReceived;
 
         public event Action<Vector2> BumpAttempted;
+
+        public IMeowAudio MeowAudio { private get; set; }
 
         public bool IsMoving { get; private set; }
 
@@ -128,6 +128,16 @@ namespace ShuffleCats.Car.Parking
             BumpReceived?.Invoke(impactDir);
         }
 
+        public void Deactivate()
+        {
+            _parkingRegistrator.UnregisterCar(
+                transform.position,
+                this,
+                _orientation,
+                _signDirection,
+                _length);
+        }
+
         private void FinishMovement()
         {
             IsMoving = false;
@@ -159,16 +169,6 @@ namespace ShuffleCats.Car.Parking
                 _pendingBumpedCar.PlayBumpEffect(_pendingImpactDir);
                 _pendingBumpedCar = null;
             }
-        }
-
-        public void Deactivate()
-        {
-            _parkingRegistrator.UnregisterCar(
-                transform.position,
-                this,
-                _orientation,
-                _signDirection,
-                _length);
         }
 
         private IEnumerator SmoothMoveTo(Vector3 target)

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Car.Subscribers;
 using ShuffleCats.GameManagers;
 using ShuffleCats.LevelManagers.Hint;
@@ -10,6 +9,7 @@ using ShuffleCats.Stations;
 using ShuffleCats.Tracks;
 using ShuffleCats.UI.UIHandlers;
 using ShuffleCats.Yandex;
+using UnityEngine;
 
 namespace ShuffleCats.LevelManagers.Tutorial
 {
@@ -67,6 +67,97 @@ namespace ShuffleCats.LevelManagers.Tutorial
         private int TotalSteps => TutorialLesson.GetTotalSteps(_level, _track.MaxCount);
 
         private TutorialLesson CurrentLesson => TutorialLesson.GetForStage(CurrentStage, HintSettings.Enabled);
+
+        public void Initialize(
+            int level,
+            IReadOnlyList<Subscriber> cats,
+            CatHintController hints,
+            TrackRegistrator track,
+            SorterRegistrator sorter,
+            ParkingRegistrator parking,
+            LossDetector autoLoose,
+            IReadOnlyList<Station> stations,
+            Canvas canvas,
+            OptionsUI options,
+            UIPanel[] panels)
+        {
+            if (!TutorialLesson.IsTutorialLevel(level) || cats == null || cats.Count == 0
+                || hints == null || canvas == null || stations == null)
+                return;
+
+            _level = level;
+            _cats = cats;
+            _hints = hints;
+            _track = track;
+            _sorter = sorter;
+            _parking = parking;
+            _autoLoose = autoLoose;
+            _stations = stations;
+            if (_track == null || _sorter == null || _parking == null ||
+                !TutorialInteraction.TryCreate(canvas, options, panels, cats, OnTargetClicked, out _interaction))
+                return;
+
+            var baskets = new List<SpriteRenderer>();
+
+            foreach (Station station in _stations)
+            {
+                if (station != null && station.ThemeTarget != null)
+                    baskets.Add(station.ThemeTarget);
+            }
+
+            _baskets = baskets.ToArray();
+
+            _overlay = TutorialOverlay.Create(canvas);
+            _overlay.InteractionAllowed = () => IsRunning && _interaction.IsGameplayVisible(CurrentStage);
+            _overlay.SkipRequested += OnSkipRequested;
+            _overlay.ContinueRequested += OnContinueRequested;
+            _overlay.TargetButtonClicking += OnTargetButtonClicking;
+            IsRunning = true;
+            _hints.TutorialActive = true;
+
+            CurrentStage = level switch
+            {
+                TutorialLesson.HintsLevel => Stage.Hint,
+                TutorialLesson.MatchingLevel => Stage.FirstCat,
+                _ when _resumePractice && TutorialLesson.CanDemonstrateDeadlock(track.MaxCount) => Stage.PracticeFirst,
+                _ => Stage.Capacity,
+            };
+
+            _resumePractice = false;
+
+            if (_autoLoose != null)
+                _autoLoose.TutorialOwnsDeadlock = true;
+
+            _interaction.AllowOnly(null);
+            _overlay.gameObject.SetActive(false);
+        }
+
+        public void Finish()
+        {
+            if (IsRunning == false)
+                return;
+
+            IsRunning = false;
+            YandexSdk.SetTutorialOpen(false);
+            CurrentStage = Stage.Finished;
+
+            _interaction.RestoreInput();
+
+            if (_hints != null)
+                _hints.TutorialActive = false;
+
+            if (_autoLoose != null)
+                _autoLoose.TutorialOwnsDeadlock = false;
+
+            if (_overlay != null)
+            {
+                _overlay.SkipRequested -= OnSkipRequested;
+                _overlay.ContinueRequested -= OnContinueRequested;
+                _overlay.TargetButtonClicking -= OnTargetButtonClicking;
+                _overlay.gameObject.SetActive(false);
+                Destroy(_overlay.gameObject);
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession() => _resumePractice = false;
@@ -155,98 +246,7 @@ namespace ShuffleCats.LevelManagers.Tutorial
 
         private void OnDisable() => Finish();
 
-        public void Initialize(
-            int level,
-            IReadOnlyList<Subscriber> cats,
-            CatHintController hints,
-            TrackRegistrator track,
-            SorterRegistrator sorter,
-            ParkingRegistrator parking,
-            LossDetector autoLoose,
-            IReadOnlyList<Station> stations,
-            Canvas canvas,
-            OptionsUI options,
-            UIPanel[] panels)
-        {
-            if (!TutorialLesson.IsTutorialLevel(level) || cats == null || cats.Count == 0
-                || hints == null || canvas == null || stations == null)
-                return;
-
-            _level = level;
-            _cats = cats;
-            _hints = hints;
-            _track = track;
-            _sorter = sorter;
-            _parking = parking;
-            _autoLoose = autoLoose;
-            _stations = stations;
-            if (_track == null || _sorter == null || _parking == null ||
-                !TutorialInteraction.TryCreate(canvas, options, panels, cats, OnTargetClicked, out _interaction))
-                return;
-
-            var baskets = new List<SpriteRenderer>();
-
-            foreach (Station station in _stations)
-            {
-                if (station != null && station.ThemeTarget != null)
-                    baskets.Add(station.ThemeTarget);
-            }
-
-            _baskets = baskets.ToArray();
-
-            _overlay = TutorialOverlay.Create(canvas);
-            _overlay.InteractionAllowed = () => IsRunning && _interaction.IsGameplayVisible(CurrentStage);
-            _overlay.SkipRequested += OnSkipRequested;
-            _overlay.ContinueRequested += OnContinueRequested;
-            _overlay.TargetButtonClicking += OnTargetButtonClicking;
-            IsRunning = true;
-            _hints.TutorialActive = true;
-
-            CurrentStage = level switch
-            {
-                TutorialLesson.HintsLevel => Stage.Hint,
-                TutorialLesson.MatchingLevel => Stage.FirstCat,
-                _ when _resumePractice && TutorialLesson.CanDemonstrateDeadlock(track.MaxCount) => Stage.PracticeFirst,
-                _ => Stage.Capacity,
-            };
-
-            _resumePractice = false;
-
-            if (_autoLoose != null)
-                _autoLoose.TutorialOwnsDeadlock = true;
-
-            _interaction.AllowOnly(null);
-            _overlay.gameObject.SetActive(false);
-        }
-
         private void OnSkipRequested() => Finish();
-
-        public void Finish()
-        {
-            if (IsRunning == false)
-                return;
-
-            IsRunning = false;
-            YandexSdk.SetTutorialOpen(false);
-            CurrentStage = Stage.Finished;
-
-            _interaction.RestoreInput();
-
-            if (_hints != null)
-                _hints.TutorialActive = false;
-
-            if (_autoLoose != null)
-                _autoLoose.TutorialOwnsDeadlock = false;
-
-            if (_overlay != null)
-            {
-                _overlay.SkipRequested -= OnSkipRequested;
-                _overlay.ContinueRequested -= OnContinueRequested;
-                _overlay.TargetButtonClicking -= OnTargetButtonClicking;
-                _overlay.gameObject.SetActive(false);
-                Destroy(_overlay.gameObject);
-            }
-        }
 
         private void OnTargetClicked()
         {

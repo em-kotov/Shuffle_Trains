@@ -6,9 +6,8 @@ namespace ShuffleCats.GameManagers
     public static class LocalSave
     {
         public static event Action UploadRequested;
-        public static event Action Restored;
 
-        internal static void NotifyRestored() => Restored?.Invoke();
+        public static event Action Restored;
 
         public static void Save()
         {
@@ -17,5 +16,7 @@ namespace ShuffleCats.GameManagers
         }
 
         public static void RequestUpload() => UploadRequested?.Invoke();
+
+        internal static void NotifyRestored() => Restored?.Invoke();
     }
 }

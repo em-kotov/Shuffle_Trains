@@ -6,7 +6,7 @@ namespace ShuffleCats.UI.UIHandlers
 {
     internal sealed class ButtonClickBindings
     {
-        private readonly List<(Button Button, UnityAction Handler)> Bindings = new ();
+        private readonly List<(Button Button, UnityAction Handler)> Bindings = new();
         private bool _enabled;
 
         public void Add(Button button, UnityAction handler)

@@ -1,5 +1,3 @@
-
-
 namespace ShuffleCats.GameManagers
 {
     public static class SaveKeys

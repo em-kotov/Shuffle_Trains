@@ -1,8 +1,8 @@
+using ShuffleCats.Parking;
+using ShuffleCats.Utility;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Splines;
-using ShuffleCats.Parking;
-using ShuffleCats.Utility;
 
 namespace ShuffleCats.Car.Splines
 {
@@ -13,22 +13,6 @@ namespace ShuffleCats.Car.Splines
         private float _baseDuration;
         private float _speedMultiplier = 1f;
         private bool _isFollowingSpline;
-
-        private void Update()
-        {
-            if (_isFollowingSpline == false)
-                return;
-
-            float multiplier = _parkingRegistrator.TrackSpeedMultiplier;
-
-            if (Mathf.Approximately(multiplier, _speedMultiplier))
-                return;
-
-            float normalizedTime = _splineAnimate.NormalizedTime;
-            _speedMultiplier = multiplier;
-            _splineAnimate.Duration = _baseDuration / _speedMultiplier;
-            _splineAnimate.NormalizedTime = normalizedTime;
-        }
 
         public void Initialize(SplineAnimate splineAnimate, ParkingRegistrator parkingRegistrator)
         {
@@ -59,7 +43,10 @@ namespace ShuffleCats.Car.Splines
             _splineAnimate.Play();
         }
 
-        public Vector3 PrepareSwitchToNearest(SplineContainer newSplineContainer, Vector3 worldPosition, float speed,
+        public Vector3 PrepareSwitchToNearest(
+            SplineContainer newSplineContainer,
+            Vector3 worldPosition,
+            float speed,
             out float targetT)
         {
             const int nearestPointResolution = 32;
@@ -86,10 +73,26 @@ namespace ShuffleCats.Car.Splines
             _isFollowingSpline = true;
         }
 
+        private void Update()
+        {
+            if (_isFollowingSpline == false)
+                return;
+
+            float multiplier = _parkingRegistrator.GetTrackSpeedMultiplier();
+
+            if (Mathf.Approximately(multiplier, _speedMultiplier))
+                return;
+
+            float normalizedTime = _splineAnimate.NormalizedTime;
+            _speedMultiplier = multiplier;
+            _splineAnimate.Duration = _baseDuration / _speedMultiplier;
+            _splineAnimate.NormalizedTime = normalizedTime;
+        }
+
         private void ConfigureDuration(ISpline spline, float speed)
         {
             _baseDuration = CalculateDuration(spline, speed);
-            _speedMultiplier = _parkingRegistrator.TrackSpeedMultiplier;
+            _speedMultiplier = _parkingRegistrator.GetTrackSpeedMultiplier();
             _splineAnimate.Duration = _baseDuration / _speedMultiplier;
         }
 

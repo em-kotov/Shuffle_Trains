@@ -1,26 +1,18 @@
 using System;
 using System.IO;
 using System.Linq;
+using ShuffleCats.Languages;
 using TMPro;
 using UnityEditor;
 using UnityEditor.Localization;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
-using ShuffleCats.Languages;
 
 namespace ShuffleCats.EditorTools
 {
     public static class LocalizationSetup
     {
-        private static System.Collections.Generic.IEnumerable<string> FormatPlaceholders(string value)
-        {
-            return System.Text.RegularExpressions.Regex.Matches(value, @"\{\d+\}")
-                .Cast<System.Text.RegularExpressions.Match>()
-                .Select(match => match.Value)
-                .OrderBy(placeholder => placeholder);
-        }
-
         private const string Folder = "Assets/ShuffleCats-Game/Localization";
         private const string FontPath = "Assets/ShuffleCats-Game/Resources/Fonts/Eno Black SDF.asset";
 
@@ -131,7 +123,8 @@ namespace ShuffleCats.EditorTools
                 throw new Exception("Font material not saved.");
 
             Debug.Log($"Localization validation: {checkedCount} entries; no gaps; Turkish glyphs present.");
-            File.WriteAllText("Library/LocalizationValidation.txt",
+            File.WriteAllText(
+                "Library/LocalizationValidation.txt",
                 $"PASS: {checkedCount} table entries; no gaps; Turkish glyphs present.");
         }
 
@@ -141,6 +134,14 @@ namespace ShuffleCats.EditorTools
 
             if (string.IsNullOrEmpty(result.Error) == false)
                 throw new Exception(result.Error);
+        }
+
+        private static System.Collections.Generic.IEnumerable<string> FormatPlaceholders(string value)
+        {
+            return System.Text.RegularExpressions.Regex.Matches(value, @"\{\d+\}")
+                .Cast<System.Text.RegularExpressions.Match>()
+                .Select(match => match.Value)
+                .OrderBy(placeholder => placeholder);
         }
 
         private static void ExtendFont()
@@ -180,8 +181,13 @@ namespace ShuffleCats.EditorTools
                 {
                     var source = AssetDatabase.LoadAssetAtPath<Font>(
                         "Assets/ShuffleCats-Game/Resources/Fonts/Turkish/Nunito-Black.ttf");
-                    fallback = TMP_FontAsset.CreateFontAsset(source, samplingPointSize, atlasPadding,
-                        UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, atlasSize, atlasSize);
+                    fallback = TMP_FontAsset.CreateFontAsset(
+                        source,
+                        samplingPointSize,
+                        atlasPadding,
+                        UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+                        atlasSize,
+                        atlasSize);
                     fallback.name = "Nunito Turkish SDF";
                     AssetDatabase.CreateAsset(fallback, fallbackPath);
 
@@ -210,32 +216,5 @@ namespace ShuffleCats.EditorTools
 
             EditorUtility.SetDirty(font);
         }
-    }
-
-    // Keep serialized field names in the translation catalog and its rows aligned with the JSON keys.
-    [Serializable] public class TranslationRow
-    {
-        [SerializeField]
-        private string en;
-
-        [SerializeField]
-        private string ru;
-
-        [SerializeField]
-        private string tr;
-
-        public string En { get => en; set => en = value; }
-
-        public string Ru { get => ru; set => ru = value; }
-
-        public string Tr { get => tr; set => tr = value; }
-    }
-
-    [Serializable] public class TranslationCatalog
-    {
-        [SerializeField]
-        private TranslationRow[] entries;
-
-        public TranslationRow[] Entries { get => entries; set => entries = value; }
     }
 }

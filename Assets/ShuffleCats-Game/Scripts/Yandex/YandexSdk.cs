@@ -17,8 +17,6 @@ namespace ShuffleCats.Yandex
         private static readonly bool RunsOnYandex = false;
 #endif
 
-        public static event Action<bool> AudioPauseChanged;
-
         private static YandexBridge _bridge;
         private static bool _initializeRequested;
         private static bool _gameReadySent;
@@ -37,6 +35,8 @@ namespace ShuffleCats.Yandex
         private static bool _audioPausedBeforePause;
         private static float _lastInterstitialTime = float.NegativeInfinity;
         private static Action _interstitialCallback;
+
+        public static event Action<bool> AudioPauseChanged;
 
         public static bool IsInitialized { get; private set; }
 

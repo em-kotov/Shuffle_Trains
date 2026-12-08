@@ -1,7 +1,7 @@
+using ShuffleCats.Utility;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Splines;
-using ShuffleCats.Utility;
 
 namespace ShuffleCats.Tracks
 {

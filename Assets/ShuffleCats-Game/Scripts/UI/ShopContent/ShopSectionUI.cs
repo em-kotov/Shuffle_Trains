@@ -1,6 +1,6 @@
+using ShuffleCats.Languages;
 using TMPro;
 using UnityEngine;
-using ShuffleCats.Languages;
 
 namespace ShuffleCats.UI.ShopContent
 {
@@ -15,6 +15,15 @@ namespace ShuffleCats.UI.ShopContent
         private float _lastWidth = -1;
 
         public Transform SlotsParent => _slotsParent;
+
+        public void SetHeader(string text)
+        {
+            if (_header != null)
+            {
+                _header.color = new Color32(92, 62, 47, 255);
+                LocalizationBinder.Set(_header, text);
+            }
+        }
 
         private void Awake()
         {
@@ -45,8 +54,11 @@ namespace ShuffleCats.UI.ShopContent
 
             if (_sectionLayout != null)
             {
-                _sectionLayout.padding = new RectOffset(sectionHorizontalPadding, sectionHorizontalPadding,
-                    sectionVerticalPadding, sectionVerticalPadding);
+                _sectionLayout.padding = new RectOffset(
+                    sectionHorizontalPadding,
+                    sectionHorizontalPadding,
+                    sectionVerticalPadding,
+                    sectionVerticalPadding);
                 _sectionLayout.spacing = headerSpacing;
             }
 
@@ -109,12 +121,18 @@ namespace ShuffleCats.UI.ShopContent
 
             _lastWidth = width;
             float available = width - _grid.padding.horizontal;
-            int columns = Mathf.Clamp(Mathf.FloorToInt((available + _grid.spacing.x) / (minimumCellWidth
-                + _grid.spacing.x)), minimumColumns, maximumColumns);
+            int columns = Mathf.Clamp(
+                Mathf.FloorToInt((available + _grid.spacing.x) / (minimumCellWidth
+                + _grid.spacing.x)),
+                minimumColumns,
+                maximumColumns);
             _grid.constraint = UnityEngine.UI.GridLayoutGroup.Constraint.FixedColumnCount;
             _grid.constraintCount = columns;
-            _grid.cellSize = new Vector2(Mathf.Min(maximumCellWidth,
-                (available - ((columns - 1) * _grid.spacing.x)) / columns), cellHeight);
+            _grid.cellSize = new Vector2(
+                Mathf.Min(
+                maximumCellWidth,
+                (available - ((columns - 1) * _grid.spacing.x)) / columns),
+                cellHeight);
             _grid.childAlignment = TextAnchor.UpperCenter;
 
             if (_scroll != null)
@@ -124,15 +142,6 @@ namespace ShuffleCats.UI.ShopContent
                 UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);
                 _scroll.StopMovement();
                 _scroll.verticalNormalizedPosition = 1;
-            }
-        }
-
-        public void SetHeader(string text)
-        {
-            if (_header != null)
-            {
-                _header.color = new Color32(92, 62, 47, 255);
-                LocalizationBinder.Set(_header, text);
             }
         }
     }

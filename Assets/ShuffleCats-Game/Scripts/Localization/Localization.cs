@@ -1,13 +1,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using ShuffleCats.GameManagers;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 using UnityEngine.ResourceManagement.AsyncOperations;
-using ShuffleCats.GameManagers;
 
 #if !UNITY_EDITOR
 using ShuffleCats.Yandex;
@@ -24,9 +24,9 @@ namespace ShuffleCats.Languages
         public const string EditorLanguageKey = "ShuffleCats.PreviewLanguage";
 #endif
 
-        private static readonly Dictionary<string, StringTable> Tables = new ();
-        private static readonly List<AsyncOperationHandle<StringTable>> Handles = new ();
-        private static readonly HashSet<string> RussianCodes = new () { "ru", "be", "kk", "uk", "uz" };
+        private static readonly Dictionary<string, StringTable> Tables = new();
+        private static readonly List<AsyncOperationHandle<StringTable>> Handles = new();
+        private static readonly HashSet<string> RussianCodes = new() { "ru", "be", "kk", "uk", "uz" };
 
         public static event Action Changed;
 

@@ -1,5 +1,3 @@
-
-
 namespace ShuffleCats.Shopping
 {
     public enum SlotStatus

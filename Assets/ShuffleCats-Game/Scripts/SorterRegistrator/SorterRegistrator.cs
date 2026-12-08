@@ -16,8 +16,8 @@ namespace ShuffleCats.Sorting
         public void Initialize(List<Station> stations)
         {
             _stations = stations;
-            _cars = new ();
-            _activeTrackCars = new ();
+            _cars = new();
+            _activeTrackCars = new();
         }
 
         public void Register(SorterCar sorterCar)

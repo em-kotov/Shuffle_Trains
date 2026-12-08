@@ -1,10 +1,9 @@
-using System;
 using System.Collections.Generic;
+using ShuffleCats.Shopping;
+using ShuffleCats.Stations;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using ShuffleCats.Shopping;
-using ShuffleCats.Stations;
 
 namespace ShuffleCats.Themes
 {
@@ -53,24 +52,13 @@ namespace ShuffleCats.Themes
 
         public ShopCatalog Catalog => _catalog;
 
-        private void OnDestroy()
-        {
-            Unsubscribe();
-        }
-
         public void AddStation(
             SpriteRenderer target,
             StationSpriteVariant variant,
             bool flipX,
             bool flipY)
         {
-            _stations.Add(new StationThemeEntry
-            {
-                Target = target,
-                Sprite = variant,
-                FlipX = flipX,
-                FlipY = flipY,
-            });
+            _stations.Add(new StationThemeEntry(target, variant, flipX, flipY));
         }
 
         public void RegisterStations(IEnumerable<Station> stations)
@@ -88,7 +76,7 @@ namespace ShuffleCats.Themes
                     target = null;
                 }
 
-                if (target == null || _stations.Exists(entry => entry != null && entry.Target == target))
+                if (target == null || _stations.Exists(entry => entry != null && entry.Renderer == target))
                 {
                     continue;
                 }
@@ -161,6 +149,11 @@ namespace ShuffleCats.Themes
             }
         }
 
+        private void OnDestroy()
+        {
+            Unsubscribe();
+        }
+
         private void Unsubscribe()
         {
             if (_shop != null)
@@ -217,23 +210,23 @@ namespace ShuffleCats.Themes
         {
             foreach (StationThemeEntry entry in _stations)
             {
-                if (entry == null || entry.Target == null)
+                if (entry == null || entry.Renderer == null)
                 {
                     continue;
                 }
 
-                if (entry.Sprite == StationSpriteVariant.B)
+                if (entry.Variant == StationSpriteVariant.B)
                 {
-                    entry.Target.sprite = theme.StationSpriteB;
+                    entry.Renderer.sprite = theme.StationSpriteB;
                 }
                 else
                 {
-                    entry.Target.sprite = theme.StationSpriteA;
+                    entry.Renderer.sprite = theme.StationSpriteA;
                 }
 
-                entry.Target.flipX = entry.FlipX;
-                entry.Target.flipY = entry.FlipY;
-                entry.Target.transform.localScale = theme.StationSpriteScale;
+                entry.Renderer.flipX = entry.IsFlippedX;
+                entry.Renderer.flipY = entry.IsFlippedY;
+                entry.Renderer.transform.localScale = theme.StationSpriteScale;
             }
         }
 
@@ -280,14 +273,5 @@ namespace ShuffleCats.Themes
             SetTextColors(_uiTextSecondaryTargets, theme.TextSecondary);
             SetTextColors(_uiTextAdditionalTargets, theme.TextAdditional);
         }
-    }
-
-    [Serializable]
-    public class StationThemeEntry
-    {
-        public SpriteRenderer Target;
-        public ThemeApplier.StationSpriteVariant Sprite;
-        public bool FlipX;
-        public bool FlipY;
     }
 }

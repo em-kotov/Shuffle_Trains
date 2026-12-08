@@ -63,7 +63,8 @@ namespace ShuffleCats.Car.Effects
             _visualRandom = new System.Random(GetInstanceID());
             Hide();
             ShowParked();
-            _nextThoughtAt = Time.time + SampleIdleRange(minimumFirstThoughtDelaySeconds,
+            _nextThoughtAt = Time.time + SampleIdleRange(
+                minimumFirstThoughtDelaySeconds,
                 maximumFirstThoughtDelaySeconds);
         }
 
@@ -161,7 +162,8 @@ namespace ShuffleCats.Car.Effects
                         return;
 
                     _thoughtVisible = true;
-                    _thoughtUntil = Time.time + SampleIdleRange(minimumThoughtDurationSeconds,
+                    _thoughtUntil = Time.time + SampleIdleRange(
+                        minimumThoughtDurationSeconds,
                         maximumThoughtDurationSeconds);
                     RevealBubble(false);
                 }
@@ -198,8 +200,10 @@ namespace ShuffleCats.Car.Effects
                 viewHeight = 2f * Mathf.Max(0f, depth) * Mathf.Tan(_camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
             }
 
-            width = Mathf.Max(width,
-                Mathf.Min(maximumScreenBubbleWidth,
+            width = Mathf.Max(
+                width,
+                Mathf.Min(
+                    maximumScreenBubbleWidth,
                     viewHeight * minimumBubblePixels / Mathf.Max(1, _camera.pixelHeight)));
 
             Vector2 facePixels = Vector2.Scale(_faceAnchor, _cat.sprite.rect.size) - _cat.sprite.pivot;
@@ -236,7 +240,7 @@ namespace ShuffleCats.Car.Effects
             }
 
             float Pulse(float amplitude, float duration) =>
-                1f + amplitude * Mathf.Sin(Mathf.Clamp01(stateAge / duration) * Mathf.PI);
+                1f + (amplitude * Mathf.Sin(Mathf.Clamp01(stateAge / duration) * Mathf.PI));
 
             float bob = Mathf.Sin((Time.time * bobFrequency) + _phase) * width * bobAmplitude;
             _bubble.position = face + (view.up * ((width * verticalFaceOffset) + bob))
@@ -264,8 +268,12 @@ namespace ShuffleCats.Car.Effects
             _group.alpha = Mathf.SmoothStep(0f, 1f, appear);
 
             if (State == IndicatorState.Parked)
-                _group.alpha *= Mathf.SmoothStep(0f, 1f,
+            {
+                _group.alpha *= Mathf.SmoothStep(
+                    0f,
+                    1f,
                     Mathf.Clamp01((_thoughtUntil - Time.time) / thoughtFadeOutSeconds));
+            }
 
             _canvas.worldCamera = _camera;
             _canvas.sortingLayerID = _cat.sortingLayerID;

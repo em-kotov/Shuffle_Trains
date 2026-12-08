@@ -1,16 +1,14 @@
 using System.Collections;
-using UnityEngine;
-using UnityEngine.UI;
 using ShuffleCats.Audio;
 using ShuffleCats.LevelManagers.WinDetection;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace ShuffleCats.UI.Effects
 {
     [RequireComponent(typeof(RectTransform))]
     public class CoinRainEffect : MonoBehaviour, IAudioConsumer
     {
-        public IGameAudio GameAudio { private get; set; }
-
         private const string CoinResourcePath = "Textures/Icons/coin-icon-1";
 
         [Header("Trigger")]
@@ -51,6 +49,22 @@ namespace ShuffleCats.UI.Effects
         [Header("Audio")]
         [SerializeField] private bool _playCoinSound = true;
 
+        public IGameAudio GameAudio { private get; set; }
+
+        public void Play()
+        {
+            if (_coinSprite == null)
+            {
+                Debug.LogWarning($"CoinRainEffect - no coin sprite (expected at Resources/{CoinResourcePath}).");
+                return;
+            }
+
+            if (_playCoinSound)
+                GameAudio?.PlayCoinBonus();
+
+            StartCoroutine(SpawnBurst());
+        }
+
         private void Awake()
         {
             if (_spawnArea == null)
@@ -73,20 +87,6 @@ namespace ShuffleCats.UI.Effects
         }
 
         private void OnLevelCompleted() => Play();
-
-        public void Play()
-        {
-            if (_coinSprite == null)
-            {
-                Debug.LogWarning($"CoinRainEffect - no coin sprite (expected at Resources/{CoinResourcePath}).");
-                return;
-            }
-
-            if (_playCoinSound)
-                GameAudio?.PlayCoinBonus();
-
-            StartCoroutine(SpawnBurst());
-        }
 
         private IEnumerator SpawnBurst()
         {

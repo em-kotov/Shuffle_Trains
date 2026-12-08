@@ -77,23 +77,23 @@ namespace ShuffleCats.UI.UIHandlers
             return card;
         }
 
-        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
+        protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper vh)
         {
-            mesh.Clear();
+            vh.Clear();
             Rect rect = GetPixelAdjustedRect();
 
             if (BorderWidth <= 0)
             {
-                DrawRoundedRect(mesh, rect, Radius, color);
+                DrawRoundedRect(vh, rect, Radius, color);
                 return;
             }
 
-            DrawRoundedRect(mesh, rect, Radius, BorderColor);
+            DrawRoundedRect(vh, rect, Radius, BorderColor);
             rect.xMin += BorderWidth;
             rect.yMin += BorderWidth;
             rect.xMax -= BorderWidth;
             rect.yMax -= BorderWidth;
-            DrawRoundedRect(mesh, rect, Mathf.Max(0, Radius - BorderWidth), color);
+            DrawRoundedRect(vh, rect, Mathf.Max(0, Radius - BorderWidth), color);
         }
 
         private static void DrawRoundedRect(UnityEngine.UI.VertexHelper mesh, Rect rect, float radius, Color tint)
@@ -132,7 +132,9 @@ namespace ShuffleCats.UI.UIHandlers
                 for (int i = 0; i <= segments; i++)
                 {
                     float angle = ((corner * 90) + (i * 90f / segments)) * Mathf.Deg2Rad;
-                    mesh.AddVert(center + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius), tint,
+                    mesh.AddVert(
+                        center + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius),
+                        tint,
                         Vector2.zero);
                 }
             }

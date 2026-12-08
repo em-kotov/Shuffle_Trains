@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
 using ShuffleCats.Shopping;
 using ShuffleCats.Themes;
 using ShuffleCats.UI.ShopContent;
 using ShuffleCats.Yandex;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace ShuffleCats.UI.UIHandlers
 {

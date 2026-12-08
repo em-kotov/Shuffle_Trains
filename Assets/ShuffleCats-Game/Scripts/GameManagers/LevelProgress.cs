@@ -1,5 +1,5 @@
-using UnityEngine;
 using ShuffleCats.Yandex;
+using UnityEngine;
 
 namespace ShuffleCats.GameManagers
 {

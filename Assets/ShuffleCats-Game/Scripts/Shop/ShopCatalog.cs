@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using UnityEngine;
 using ShuffleCats.Themes;
+using UnityEngine;
 
 namespace ShuffleCats.Shopping
 {
